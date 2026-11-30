@@ -1,0 +1,106 @@
+"""HTML deck, performance part: the numbers must equal the pptx helpers."""
+import math
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from html_deck import perf_data as P
+
+
+def _all_tickers():
+    from performance import commodity_perf, corp_bonds_perf, crypto_perf, equity_perf, fx_perf, rates_perf
+    t = set(equity_perf.FX_IMPACT_EUR_CONFIG)
+    for conf in (equity_perf.FX_IMPACT_EUR_CONFIG, equity_perf.FX_IMPACT_CHF_CONFIG):
+        t |= {c["fx_pair"] for c in conf.values() if c["fx_pair"]}
+    t |= {c["ticker"] for c in fx_perf.CURRENCY_CONFIG}
+    t |= {c["ticker"] for c in crypto_perf.CRYPTO_CONFIG} | set(crypto_perf.CRYPTO_YTD_CONFIG)
+    for c in rates_perf.COUNTRY_CONFIG:
+        t |= set(c["tickers"])
+    t |= set(corp_bonds_perf.CORP_BOND_CONFIG)
+    for cat in commodity_perf.COMMODITY_CATEGORIES:
+        t |= {i["ticker"] for i in cat["items"]}
+    return sorted(t)
+
+
+@pytest.fixture(scope="module")
+def excel(tmp_path_factory):
+    """A small data_prices workbook in the same layout as the pipeline's temp Excel."""
+    rng = np.random.default_rng(7)
+    dates = pd.bdate_range("2025-01-02", "2026-11-25")
+    cols = {}
+    for t in _all_tickers():
+        start = 3.0 if t.startswith(("USGG", "GECU", "GSWISS", "GJGB", "GCNY")) else 100.0
+        cols[t] = start * np.exp(np.cumsum(rng.normal(0, 0.01, len(dates))))
+    df = pd.DataFrame(cols, index=dates)
+    df.index.name = "DATES"
+    body = df.reset_index()
+    meta = pd.DataFrame([["meta"] + ["PX_LAST"] * len(cols)], columns=body.columns)
+    out = pd.concat([meta, body], ignore_index=True)
+    path = tmp_path_factory.mktemp("x") / "ic.xlsx"
+    with pd.ExcelWriter(path) as w:
+        out.to_excel(w, sheet_name="data_prices", index=False)
+    return str(path), df
+
+
+@pytest.fixture(scope="module")
+def data(excel):
+    return P.build_performance_data(excel[0], "Last Price")
+
+
+def _cls(data, key):
+    return next(c for c in data["classes"] if c["key"] == key)
+
+
+def test_every_class_builds(data):
+    assert [c["key"] for c in data["classes"]] == ["eq", "fx", "cr", "rt", "cb", "co"]
+    assert all(not c.get("error") for c in data["classes"]), [c.get("error") for c in data["classes"]]
+    assert data["asof"] == "2026-11-25"
+
+
+def test_equities_match_pptx_table(excel, data):
+    from performance import equity_perf as eq
+    names = {t: c["name"] for t, c in eq.FX_IMPACT_EUR_CONFIG.items()}
+    ref = eq._build_returns_table(eq._load_price_data(excel[0], list(names)), names)
+    for r in _cls(data, "eq")["rows"]:
+        for h in P.HORIZONS:
+            assert r["r"][h] == pytest.approx(ref.loc[r["ticker"], h], abs=1e-3)
+
+
+def test_eur_return_is_fx_impact_formula(excel, data):
+    from performance import equity_perf as eq
+    df = excel[1]
+    start = df.loc[df.index <= "2026-01-01"].iloc[-1]
+    end = df.iloc[-1]
+    pair = eq.FX_IMPACT_EUR_CONFIG["SPX Index"]["fx_pair"]
+    want = ((end["SPX Index"] / start["SPX Index"]) * (start[pair] / end[pair]) - 1) * 100
+    assert _cls(data, "eq")["ccy"]["EUR"]["SPX Index"]["YTD"] == pytest.approx(want, abs=1e-3)
+    # DAX is already in EUR: same as local
+    loc = next(r for r in _cls(data, "eq")["rows"] if r["ticker"] == "DAX Index")["r"]["1M"]
+    assert _cls(data, "eq")["ccy"]["EUR"]["DAX Index"]["1M"] == pytest.approx(loc, abs=1e-6)
+
+
+def test_rates_are_basis_points(excel, data):
+    df = excel[1]
+    t = "USGG10YR Index"
+    last = df[t].iloc[-1]
+    wk = df.loc[df.index <= df.index[-1] - pd.Timedelta(days=7), t].iloc[-1]
+    row = next(r for r in _cls(data, "rt")["rows"] if r["ticker"] == t)
+    assert row["r"]["1W"] == pytest.approx((last - wk) * 100, abs=1e-3)
+    assert _cls(data, "rt")["unit"] == "bp"
+
+
+def test_ytd_path_starts_at_zero():
+    dates = pd.to_datetime(["2025-12-31", "2026-01-02", "2026-01-05", "2026-01-06"])
+    df = pd.DataFrame({"Date": dates, "A": [90.0, 100.0, 110.0, np.nan], "Y": [1.0, 2.0, 2.5, 2.25]})
+    p = P.ytd_paths(df, {"A": "a"})
+    assert p["dates"][0] == "2026-01-02"
+    assert p["series"]["a"] == [0.0, 10.0, 10.0]  # gap holds the last price
+    assert P.ytd_paths(df, {"Y": "y"}, mode="bp")["series"]["y"] == [0.0, 50.0, 25.0]
+
+
+def test_json_safe(data):
+    import json
+    s = json.dumps(data)
+    assert "NaN" not in s and "Infinity" not in s
+    assert P._num(float("nan")) is None and P._num(math.inf) is None

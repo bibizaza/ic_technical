@@ -1,0 +1,115 @@
+"""Build the HTML Technical Update (performance part) and its PDF.
+
+    conda run -n ptf_opt python -m html_deck.build                 # latest date in master_prices.csv
+    conda run -n ptf_opt python -m html_deck.build --date 2026-11-25
+    conda run -n ptf_opt python -m html_deck.build --no-pdf
+
+Reads the same local files as the PowerPoint pipeline (master_prices.csv and
+ic_file.xlsx in the Dropbox ic folder, or IC_DROPBOX_PATH). No Bloomberg call.
+Writes <out>/IC_Technical_Performance_<date>.html and .pdf (default out: outputs/html_deck/).
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import json
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+DEFAULT_DROPBOX = "/Users/larazanella/Library/CloudStorage/Dropbox/Tools_In_Construction/ic"
+
+
+def _png_data_uri(path: Path, px: int) -> str:
+    """Small PNG data URI, so the file stays light and works offline."""
+    from PIL import Image
+
+    im = Image.open(path).convert("RGBA")
+    im.thumbnail((px, px))
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def icons() -> dict:
+    """Country flags and crypto logos already in assets/, keyed like the perf configs."""
+    out = {}
+    for p in sorted((REPO / "assets/flags").glob("*.png")):
+        out[p.stem] = _png_data_uri(p, 48)
+    for p in sorted((REPO / "assets/crypto").glob("*")):
+        if p.suffix.lower() in (".png", ".jpeg", ".jpg"):
+            out[p.stem] = _png_data_uri(p, 48)
+    return out
+
+
+def render_html(data: dict) -> str:
+    chartjs = (REPO / "assets/chart.umd.min.js").read_text()
+    data = {**data, "icons": icons()}
+    return ((HERE / "template.html").read_text()
+            .replace("/*__DATA__*/", "const D=" + json.dumps(data, separators=(",", ":")) + ";")
+            .replace("/*__CHARTJS__*/", chartjs)
+            .replace("__CREST__", _png_data_uri(HERE / "assets/herculis_crest.png", 96)))
+
+
+def render_pdf(html_path: Path, pdf_path: Path) -> None:
+    """Print the same HTML to PDF: one 1280x800 page per slide, plus the appendix."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": 1280, "height": 800})
+        pg.goto(html_path.resolve().as_uri())
+        pg.emulate_media(media="print")
+        pg.evaluate("window.preparePrint && window.preparePrint()")
+        pg.wait_for_timeout(800)
+        pg.pdf(path=str(pdf_path), width="1280px", height="800px", print_background=True,
+               margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
+        b.close()
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--date", help="price date YYYY-MM-DD (default: last date in master_prices.csv)")
+    ap.add_argument("--out", default=str(REPO / "outputs/html_deck"), help="output folder")
+    ap.add_argument("--price-mode", default="Last Price", choices=["Last Price", "Last Close"])
+    ap.add_argument("--no-pdf", action="store_true")
+    a = ap.parse_args(argv)
+
+    from data_loader import create_temp_excel_from_csv, get_max_date_from_csv
+    from html_deck.perf_data import build_performance_data
+
+    dropbox = Path(os.environ.get("IC_DROPBOX_PATH", DEFAULT_DROPBOX))
+    csv, xlsx = dropbox / "master_prices.csv", dropbox / "ic_file.xlsx"
+    asof = date.fromisoformat(a.date) if a.date else get_max_date_from_csv(csv)
+    excel = create_temp_excel_from_csv(csv, xlsx, asof)
+    try:
+        data = build_performance_data(str(excel), a.price_mode)
+    finally:
+        Path(excel).unlink(missing_ok=True)
+
+    failed = [c["title"] for c in data["classes"] if c.get("error")]
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    stem = f"IC_Technical_Performance_{data['asof'] or asof}"
+    html_path = out / f"{stem}.html"
+    html_path.write_text(render_html(data), encoding="utf-8")
+    print(f"HTML  {html_path}  ({html_path.stat().st_size / 1e6:.1f} MB)")
+    if not a.no_pdf:
+        pdf_path = out / f"{stem}.pdf"
+        render_pdf(html_path, pdf_path)
+        print(f"PDF   {pdf_path}")
+    if failed:
+        print(f"WARNING: no data for {', '.join(failed)} (see the error above). The slide says so.")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

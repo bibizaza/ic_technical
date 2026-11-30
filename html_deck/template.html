@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Technical Update · Performance</title>
+<!-- Built by html_deck/build.py. Data, Chart.js and images are inside this file: it works offline. -->
+<style>
+:root{--bg:#f3f2ec;--surface:#fff;--text:#252d2a;--text-2:#465349;--muted:#5f6a63;--dim:#8a938c;--line:#e4e8e1;
+--gold:#8c6d2b;--gold-ink:#725923;--gold-line:#97752c;--gold-soft:#f4eedf;--pos:#287451;--neg:#a74950;--track:#e8ebe5;
+--sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+.side{position:fixed;left:0;top:0;bottom:0;width:232px;background:#fff;border-right:1px solid var(--line);padding:22px 18px;display:flex;flex-direction:column;gap:6px;z-index:5;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}.brand img{width:38px;height:38px}
+.brand b{display:block;font-size:15px;color:var(--gold-ink)}.brand small{font-size:12px;color:var(--muted)}
+.side h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
+.side a{display:flex;gap:8px;font-size:13.5px;color:var(--text-2);text-decoration:none;padding:6px 8px;border-radius:6px}
+.side a span{color:var(--dim);width:16px;text-align:right}
+.side a.on{background:var(--gold-soft);color:var(--gold-ink);font-weight:600}
+.side .btns{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:14px}
+.btn{border:1px solid var(--gold-line);background:#fff;color:var(--gold-ink);border-radius:7px;padding:8px 10px;font-size:13px;font-weight:600;text-align:left}
+.btn.solid{background:var(--gold-line);color:#fff}
+.help{font-size:12px;color:var(--muted);line-height:1.45;margin-top:10px}
+main{margin-left:232px;padding:24px 32px 60px;display:flex;flex-direction:column;align-items:center;gap:28px}
+.slide{width:100%;max-width:1280px;aspect-ratio:16/10;container-type:inline-size;background:var(--surface);border-radius:10px;
+ box-shadow:0 10px 30px -18px #3b33204d,0 1px 0 #e9e6da;position:relative;overflow:hidden;scroll-margin-top:24px}
+.in{--u:calc(100cqw/1280);position:absolute;inset:0;padding:calc(var(--u)*34) calc(var(--u)*48) calc(var(--u)*28);display:flex;flex-direction:column;font-size:calc(var(--u)*15)}
+.top{display:flex;align-items:center;gap:calc(var(--u)*12);padding-bottom:calc(var(--u)*14);border-bottom:1px solid var(--line)}
+.top img{width:calc(var(--u)*34)}.top b{font-size:calc(var(--u)*20);color:var(--gold-ink);font-weight:600}
+.top .meta{margin-left:auto;color:var(--muted);font-size:calc(var(--u)*13)}
+.top .pg{color:var(--dim);font-size:calc(var(--u)*13);margin-left:calc(var(--u)*16)}
+.eyebrow{font-size:calc(var(--u)*12);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:calc(var(--u)*18)}
+h2{font-size:calc(var(--u)*34);font-weight:700;letter-spacing:-.025em;line-height:1.12;margin-top:calc(var(--u)*6)}
+.sub{font-size:calc(var(--u)*16);color:var(--text-2);margin-top:calc(var(--u)*7);line-height:1.35;max-width:calc(var(--u)*1120)}
+.body{flex:1;min-height:0;margin-top:calc(var(--u)*12);display:flex;gap:calc(var(--u)*20)}
+.card{background:#fff;border:1px solid var(--line);border-radius:calc(var(--u)*10);padding:calc(var(--u)*12) calc(var(--u)*14);position:relative;min-width:0}
+.src{font-size:calc(var(--u)*11.5);color:var(--dim);margin-top:calc(var(--u)*9)}
+.chartbox{position:relative;flex:1;min-height:0}
+.err{color:var(--neg);font-weight:600;padding:calc(var(--u)*20)}
+.up{color:var(--pos)}.dn{color:var(--neg)}
+/* switches */
+.tools{display:flex;align-items:center;gap:calc(var(--u)*5);flex-wrap:wrap;margin-top:calc(var(--u)*12)}
+.tools .lab{color:var(--dim);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:calc(var(--u)*10.5);margin-right:calc(var(--u)*2)}
+.tools .sep{width:1px;height:calc(var(--u)*18);background:var(--line);margin:0 calc(var(--u)*8)}
+.tg{border:1px solid var(--line);background:#fff;color:var(--text-2);border-radius:99px;padding:calc(var(--u)*4) calc(var(--u)*11);font-size:calc(var(--u)*12.5);font-weight:600}
+.tg.on{background:var(--text);border-color:var(--text);color:#fff}
+.tg:disabled{opacity:.35;cursor:default}
+/* performance table */
+table{border-collapse:collapse;width:100%}
+.pt{table-layout:fixed;height:100%}.pt col.n{width:27%}.pt col.l{width:11%}
+.pt tr.grp{height:1px}.pt tr:first-child{height:1px}
+.pt th{font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:calc(var(--u)*3) calc(var(--u)*5);text-align:right}
+.pt th:first-child{text-align:left}
+.pt td{font-size:calc(var(--u)*13.5);padding:calc(var(--u)*3.2) calc(var(--u)*5);border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt td:first-child{text-align:left;font-weight:600;max-width:calc(var(--u)*190);overflow:hidden;text-overflow:ellipsis}
+.pt td.lv{color:var(--muted);font-weight:400}
+.pt th.sel,.pt td.sel{outline:2px solid var(--gold-line);outline-offset:-2px}
+.pt tr.row{cursor:pointer}.pt tr.row:hover td{background-image:linear-gradient(#f4eedf80,#f4eedf80)}
+.pt tr.grp td{font-size:calc(var(--u)*10.5);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700;padding-top:calc(var(--u)*7);border-top:none;text-align:left}
+.ic{width:calc(var(--u)*17);height:calc(var(--u)*17);object-fit:contain;vertical-align:-.2em;margin-right:calc(var(--u)*6);border-radius:2px}
+.cc{display:inline-block;font-size:.72em;color:var(--dim);font-weight:600;margin-left:calc(var(--u)*5)}
+/* glance */
+.glance{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:calc(var(--u)*14);flex:1;min-height:0;margin-top:calc(var(--u)*12)}
+.gc{cursor:pointer;display:flex;flex-direction:column;gap:calc(var(--u)*6);transition:box-shadow .15s}
+.gc:hover{box-shadow:0 8px 20px -12px #8c6d2b80;border-color:#d8c690}
+.gc h3{font-size:calc(var(--u)*15);color:var(--gold-ink);letter-spacing:.02em}
+.gc .bw{display:flex;justify-content:space-between;font-size:calc(var(--u)*13.5);color:var(--text-2)}
+.gc .bw b{font-variant-numeric:tabular-nums}
+.gc .go{position:absolute;right:calc(var(--u)*12);top:calc(var(--u)*12);font-size:calc(var(--u)*12);color:var(--gold);font-weight:600}
+/* drawer */
+.scrim{position:fixed;inset:0;background:#1d231f33;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,92vw);background:#fff;box-shadow:-20px 0 40px -20px #0004;transform:translateX(105%);transition:transform .22s;z-index:9;overflow:auto;padding:24px 26px}
+body.open .drawer{transform:none}body.open .scrim{opacity:1;pointer-events:auto}
+.drawer .x{position:absolute;right:16px;top:14px;border:none;background:none;font-size:22px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);background:var(--gold-soft);padding:3px 8px;border-radius:4px}
+.dt h3{font-size:24px;margin-top:10px;letter-spacing:-.02em}.dt .lead{color:var(--text-2);font-size:14px;margin-top:6px;line-height:1.45}
+.dt h5{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:20px 0 8px}
+.dt table td,.dt table th{font-size:13.5px;padding:6px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.dt table td:first-child,.dt table th:first-child{text-align:left}
+.dt table th{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-top:none}
+.mini{position:relative;height:200px}
+/* appendix: printed in the PDF only */
+.appx{display:none}body.pdfview .appx{display:block}
+/* full screen */
+body.present{background:#14181a}
+body.present .side{display:none}
+body.present main{margin:0;padding:0;gap:0;height:100vh;overflow-y:auto;scroll-snap-type:y mandatory}
+body.present .slide{width:min(100vw,160vh);max-width:none;border-radius:0;box-shadow:none;scroll-snap-align:center;margin:calc((100vh - min(62.5vw,100vh))/2) 0;flex:none}
+body.present .drawer{width:min(620px,40vw);font-size:1.15em}
+.exitfs{display:none;position:fixed;right:14px;bottom:12px;z-index:7;background:#ffffffd9;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;color:var(--muted)}
+body.present .exitfs{display:block}
+@page{size:1280px 800px;margin:0}
+@media print{
+ body{background:#fff}.side,.drawer,.scrim,.exitfs,.tools{display:none!important}
+ main{margin:0;padding:0;gap:0;display:block}
+ .slide{width:1280px;max-width:none;height:800px;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always}
+ .appx{display:block}.gc .go{visibility:hidden}.pt th.sel,.pt td.sel{outline:none}
+}
+</style></head>
+<body>
+<nav class="side">
+ <div class="brand"><img src="__CREST__" alt=""><div><b>Technical Update</b><small id="cdate"></small></div></div>
+ <h4>Performance</h4>
+ <div id="nav"></div>
+ <div class="help">Switch the period (1W to YTD) on each slide. "YTD path" shows the year so far. Click a name for its detail. Press F for full screen.</div>
+ <div class="btns">
+  <button class="btn solid" id="present">Present full screen (F)</button>
+  <button class="btn" id="pdfview">Show the PDF version</button>
+  <button class="btn" onclick="window.print()">Print / save PDF</button>
+ </div>
+</nav>
+<div class="scrim" onclick="closeD()"></div>
+<aside class="drawer"><button class="x" onclick="closeD()">×</button><div id="dbody"></div></aside>
+<div class="exitfs">← → next slide · Esc to leave full screen</div>
+<main id="main"></main>
+<script>/*__CHARTJS__*/</script>
+<script>
+/*__DATA__*/
+Chart.defaults.animation=false;
+Chart.defaults.font.family="Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+Chart.defaults.color='#5f6a63';
+const $=s=>document.querySelector(s);
+const charts=[];
+const fs=()=>{const sl=document.querySelector('.slide');const w=sl?sl.clientWidth:1000;return Math.max(8,Math.round(w/1280*12.5))};
+const refit=()=>{Chart.defaults.font.size=fs();charts.forEach(c=>{c.resize();c.update('none')})};
+window.addEventListener('resize',refit);
+const TT={backgroundColor:'#252d2a',padding:10,titleFont:{weight:'600'},bodyFont:{size:12},boxPadding:4};
+const GREEN='#287451',RED='#a74950';
+const PAL=['#252d2a','#97752c','#287451','#4f7bb5','#a74950','#8a938c','#6c9a3c','#c46a2b','#7a5ea8','#2b8a9a','#b38b1d','#3d5a80','#d07b9a','#9c6644','#5f6a63'];
+const CREST=$('.brand img').src;
+const H=D.horizons;
+const WHEN={'1W':'this week','1M':'over one month','3M':'over three months','6M':'over six months','12M':'over one year','YTD':'since 1 January'};
+const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const mon=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{month:'short'});
+const minus=s=>String(s).replace(/-/g,'−');
+const fv=(v,u,d)=>{if(v==null)return '–';const k=d??(u==='bp'?0:1),t=Math.abs(v).toFixed(k),z=+t===0;return (z?'':v>0?'+':'−')+t+(u==='bp'?' bp':'%')};
+function fl(v,key){if(v==null)return '–';if(key==='rt')return v.toFixed(2)+'%';const a=Math.abs(v);
+ return v.toLocaleString('en-US',{maximumFractionDigits:a>=1000?0:a>=10?2:4,minimumFractionDigits:a>=1000?0:a>=10?2:a>=1?4:4})}
+const good=(c,v)=>c.invert?v<0:v>0;
+const col=(c,v)=>v==null?'#c9cdc6':good(c,v)?GREEN:RED;
+function heat(c,v,max){if(v==null||!max)return '';const t=Math.min(1,Math.abs(v)/max);const g=good(c,v);
+ return `background:rgba(${g?'40,116,81':'167,73,80'},${(.06+.38*t).toFixed(2)})`}
+$('#cdate').textContent='Prices to '+fmtD(D.asof);
+let pageNo=0;
+function slide(id,section,inner,cls='',nav){
+ pageNo++;const s=document.createElement('section');s.className='slide '+cls;s.id=id;
+ s.innerHTML=`<div class="in"><div class="top"><img src="${CREST}" alt=""><b>${section}</b><span class="meta">Prices to ${fmtD(D.asof)}</span><span class="pg">${pageNo}</span></div>${inner}</div>`;
+ $('#main').appendChild(s);
+ if(nav)$('#nav').insertAdjacentHTML('beforeend',`<a href="#${id}" class="${cls.includes('appx')?'apnav':''}" ${cls.includes('appx')?'style="display:none"':''}><span>${nav[0]}</span>${nav[1]}</a>`);
+ return s}
+function mk(canvas,cfg){const c=new Chart(canvas,cfg);charts.push(c);return c}
+const icon=k=>k&&D.icons[k]?`<img class="ic" src="${D.icons[k]}" alt="">`:'';
+const vals=(c,h,ccy)=>c.rows.map(r=>ccy&&ccy!=='Local'?c.ccy[ccy][r.ticker][h]:r.r[h]);
+
+/* ---------- the plain-English title for a class and a period ---------- */
+function headline(c,h,ccy){
+ const v=vals(c,h,ccy),rs=c.rows.map((r,i)=>({n:r.name,v:v[i]})).filter(x=>x.v!=null);
+ if(!rs.length)return 'No data';
+ rs.sort((a,b)=>b.v-a.v);const hi=rs[0],lo=rs[rs.length-1],w=WHEN[h],u=c.unit;
+ const ups=rs.filter(x=>x.v>0).length;
+ if(c.key==='rt'){
+  if(ups===0)return `Yields fell everywhere ${w}; ${lo.n} fell most (${fv(lo.v,u)})`;
+  if(ups===rs.length)return `Yields rose everywhere ${w}; ${hi.n} rose most (${fv(hi.v,u)})`;
+  return `${hi.n} yield rose most (${fv(hi.v,u)}), ${lo.n} fell most (${fv(lo.v,u)}) ${w}`}
+ if(ups===0)return `All ${rs.length} fell ${w}; ${hi.n} held up best (${fv(hi.v,u)})`;
+ if(ups===rs.length)return `All ${rs.length} rose ${w}; ${hi.n} led (${fv(hi.v,u)})`;
+ return `${hi.n} leads (${fv(hi.v,u)}), ${lo.n} lags (${fv(lo.v,u)}) ${w}`}
+
+/* ---------- slide 1: performance at a glance ---------- */
+const CL=D.classes;
+const g={h:'1W'};
+const gs=slide('glance','Performance',`<p class="eyebrow">Performance at a glance</p><h2 id="g_h2"></h2>
+<p class="sub">Best and worst in each asset class. Click a box to open its slide.</p>
+<div class="tools" data-s="glance"><span class="lab">Period</span>${H.map(h=>`<button class="tg" data-h="${h}">${h}</button>`).join('')}</div>
+<div class="glance">${CL.map(c=>`<div class="card gc" onclick="document.getElementById('p_${c.key}').scrollIntoView({block:'center'})"><span class="go">Open ›</span><h3>${c.title}</h3><div id="gc_${c.key}" style="display:flex;flex-direction:column;gap:calc(var(--u)*5);flex:1;min-height:0"></div></div>`).join('')}</div>
+<p class="src">Source: Bloomberg, Herculis Partners. Local currency. Rates: change in yield, basis points.</p>`,'',['1','At a glance']);
+function drawGlance(){
+ gs.querySelectorAll('.tg[data-h]').forEach(b=>b.classList.toggle('on',b.dataset.h===g.h));
+ let up=0,n=0;
+ CL.forEach(c=>{const el=$('#gc_'+c.key);if(c.error){el.innerHTML=`<span class="err">Data missing</span>`;return}
+  const v=vals(c,g.h),rs=c.rows.map((r,i)=>({r,v:v[i]})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+  if(c.key!=='rt')rs.forEach(x=>{n++;if(x.v>0)up++});
+  const max=Math.max(...rs.map(x=>Math.abs(x.v)),1e-9);
+  const best=c.invert?rs[rs.length-1]:rs[0],worst=c.invert?rs[0]:rs[rs.length-1];
+  el.innerHTML=`<div class="bw"><span>Best: ${icon(best.r.icon)}${best.r.name}</span><b style="color:${col(c,best.v)}">${fv(best.v,c.unit)}</b></div>
+   <div class="bw"><span>Worst: ${icon(worst.r.icon)}${worst.r.name}</span><b style="color:${col(c,worst.v)}">${fv(worst.v,c.unit)}</b></div>
+   <div style="display:flex;align-items:flex-end;gap:2px;flex:1;min-height:calc(var(--u)*30);margin-top:calc(var(--u)*4)">${rs.map(x=>`<i title="${x.r.name} ${fv(x.v,c.unit)}" style="flex:1;height:${Math.max(4,Math.abs(x.v)/max*100)}%;background:${col(c,x.v)};opacity:.8;border-radius:2px 2px 0 0"></i>`).join('')}</div>`});
+ $('#g_h2').textContent=`${up} of ${n} markets rose ${WHEN[g.h]}`}
+gs.querySelectorAll('.tg[data-h]').forEach(b=>b.onclick=()=>{g.h=b.dataset.h;drawGlance()});
+drawGlance();
+
+/* ---------- one slide for each asset class ---------- */
+const ST={};
+function tableHTML(c,h,ccy){
+ const ccyOn=ccy&&ccy!=='Local';
+ const cols=H.map(k=>{const v=vals(c,k,ccy).filter(x=>x!=null);return Math.max(...v.map(Math.abs),0)});
+ let last=null,out=`<table class="pt"><colgroup><col class="n">${ccyOn?'':'<col class="l">'}${H.map(()=>'<col>').join('')}</colgroup><tr><th>Name</th>${ccyOn?'':`<th>${c.key==='rt'?'Yield':'Level'}</th>`}${H.map(k=>`<th class="${k===h?'sel':''}">${k}</th>`).join('')}</tr>`;
+ c.rows.forEach((r,i)=>{
+  if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${H.length+(ccyOn?1:2)}">${r.group}</td></tr>`}
+  out+=`<tr class="row" onclick="openRow('${c.key}',${i})"><td>${icon(r.icon)}${r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
+   H.map((k,j)=>{const v=ccyOn?c.ccy[ccy][r.ticker][k]:r.r[k];return `<td class="${k===h?'sel':''}" style="${heat(c,v,cols[j])}">${fv(v,c.unit)}</td>`}).join('')+'</tr>'});
+ return out+'</table>'}
+function barCfg(c,h,ccy){
+ const v=vals(c,h,ccy);let idx=c.rows.map((_,i)=>i).filter(i=>v[i]!=null);
+ if(c.sort)idx.sort((a,b)=>v[b]-v[a]);
+ const labels=idx.map(i=>c.rows[i].name),data=idx.map(i=>v[i]);
+ return {type:'bar',data:{labels,datasets:[{data,backgroundColor:data.map(x=>col(c,x)),borderRadius:4,barPercentage:.72,categoryPercentage:.9}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:8}},
+   onClick:(e,el)=>{if(el.length)openRow(c.key,idx[el[0].index])},onHover:(e,el)=>{e.native.target.style.cursor=el.length?'pointer':'default'},
+   plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:x=>' '+fv(x.raw,c.unit,c.unit==='bp'?1:2),footer:()=>'Click for the detail'}}},
+   scales:{x:{grid:{color:'#eef0eb'},border:{display:false},ticks:{callback:x=>fv(x,c.unit,0)}},
+    y:{grid:{display:false},ticks:{autoSkip:false,color:'#252d2a',font:()=>({size:Math.round(fs()*1.04),weight:'600'})}}}}}}
+function pathCfg(c,names,labels){
+ const P=c.paths,ser=names||(c.path_default&&c.path_default.length?c.path_default:Object.keys(P.series));
+ return {type:'line',data:{labels:P.dates,datasets:ser.filter(n=>P.series[n]).map((n,k)=>({label:n,data:P.series[n],
+   borderColor:(c.colors&&c.colors[n])||PAL[k%PAL.length],borderWidth:1.6,pointRadius:0,spanGaps:true}))},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{position:'top',align:'start',labels:{boxWidth:14,boxHeight:3,useBorderRadius:true}},
+    tooltip:{...TT,itemSort:(a,b)=>b.raw-a.raw,callbacks:{title:it=>fmtD(P.dates[it[0].dataIndex]),label:x=>` ${x.dataset.label}: ${fv(x.raw,c.unit)}`}}},
+   scales:{x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:12,maxRotation:0,callback:(v,i)=>mon(P.dates[i])}},
+    y:{grid:{color:'#eef0eb'},border:{display:false},ticks:{callback:x=>fv(x,c.unit,0)}}}}}}
+CL.forEach((c,ci)=>{
+ const st=ST[c.key]={h:'1W',view:'bars',ccy:'Local'};
+ const ccySw=c.ccy?`<span class="sep"></span><span class="lab">Currency</span>${['Local','EUR','CHF'].map(k=>`<button class="tg" data-c="${k}">${k==='Local'?'Local':'In '+k}</button>`).join('')}`:'';
+ const s=slide('p_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title}</p><h2 id="h2_${c.key}"></h2>
+ <p class="sub">${c.note?c.note+' ':''}Hover a bar for the value. Click a name for its detail.</p>
+ ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="tools"><span class="lab">Period</span>${H.map(h=>`<button class="tg" data-h="${h}">${h}</button>`).join('')}
+  <span class="sep"></span><span class="lab">View</span><button class="tg" data-v="bars">Ranking</button><button class="tg" data-v="path">YTD path</button>${ccySw}</div>
+ <div class="body"><div class="card chartbox" style="flex:1.05"><canvas id="cv_${c.key}"></canvas></div>
+  <div class="card" style="flex:1.25;overflow:hidden" id="tb_${c.key}"></div></div>`}
+ <p class="src" id="src_${c.key}"></p>`,'',[String(ci+2),c.title]);
+ if(c.error)return;
+ let ch=mk($('#cv_'+c.key),barCfg(c,st.h,st.ccy));
+ function draw(rebuild){
+  s.querySelectorAll('.tg[data-h]').forEach(b=>{b.classList.toggle('on',b.dataset.h===st.h);b.disabled=st.view==='path'});
+  s.querySelectorAll('.tg[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===st.view));
+  s.querySelectorAll('.tg[data-c]').forEach(b=>{b.classList.toggle('on',b.dataset.c===st.ccy);b.disabled=st.view==='path'});
+  if(rebuild){const i=charts.indexOf(ch);ch.destroy();ch=new Chart($('#cv_'+c.key),st.view==='path'?pathCfg(c):barCfg(c,st.h,st.ccy));charts[i]=ch}
+  $('#tb_'+c.key).innerHTML=tableHTML(c,st.h,st.ccy);
+  $('#h2_'+c.key).textContent=st.view==='path'?`${c.title}: the year so far`:headline(c,st.h,st.ccy);
+  $('#src_'+c.key).textContent=`Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}. `+
+   (c.unit==='bp'?'Change in yield, basis points.':st.ccy!=='Local'&&st.view!=='path'?`Returns for an investor in ${st.ccy}: price return plus the currency move.`:'Price return in local currency.')+
+   (st.view==='path'?' YTD path: change since the first price of the year.':'')}
+ s.querySelectorAll('.tg[data-h]').forEach(b=>b.onclick=()=>{st.h=b.dataset.h;draw(true)});
+ s.querySelectorAll('.tg[data-v]').forEach(b=>b.onclick=()=>{if(st.view===b.dataset.v)return;st.view=b.dataset.v;draw(true)});
+ s.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{st.ccy=b.dataset.c;draw(true)});
+ draw(false);
+});
+
+/* ---------- detail drawer for one name ---------- */
+function rowHTML(c,i){const r=c.rows[i];
+ const ccyRows=c.ccy?['EUR','CHF'].map(k=>`<tr><td>In ${k}</td>${H.map(h=>`<td>${fv(c.ccy[k][r.ticker][h],c.unit)}</td>`).join('')}</tr>`).join(''):'';
+ return `<div class="dt"><span class="tag">${c.title}</span><h3>${icon(r.icon)}${r.name}</h3>
+ <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p>
+ <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${H.map(h=>`<th>${h}</th>`).join('')}</tr>
+ <tr><td>${c.ccy?'Local':''}</td>${H.map(h=>`<td style="color:${col(c,r.r[h])}"><b>${fv(r.r[h],c.unit)}</b></td>`).join('')}</tr>${ccyRows}</table>
+ <h5>The year so far</h5><div class="mini"><canvas id="dmini"></canvas></div></div>`}
+let dmini=null;
+function openRow(k,i){const c=CL.find(x=>x.key===k),r=c.rows[i];$('#dbody').innerHTML=rowHTML(c,i);document.body.classList.add('open');
+ if(dmini)dmini.destroy();const cfg=pathCfg(c,[r.name]);cfg.options.plugins.legend.display=false;cfg.data.datasets.forEach(d=>{d.borderColor='#252d2a';d.fill={target:{value:0}};d.backgroundColor='#97752c22'});
+ dmini=new Chart($('#dmini'),cfg)}
+function closeD(){document.body.classList.remove('open')}
+
+/* ---------- appendix: the hidden layers, printed in the PDF ---------- */
+CL.filter(c=>!c.error).forEach(c=>{
+ const s=slide('ap_'+c.key,'Appendix',`<p class="eyebrow">Appendix · ${c.title}</p><h2 style="font-size:calc(var(--u)*28)">${c.title}: the year so far</h2>
+ <p class="sub">${c.unit==='bp'?'Change in yield since the first day of the year, basis points.':'Change since the first price of the year, local currency.'}</p>
+ <div class="body"><div class="card chartbox"><canvas id="apc_${c.key}"></canvas></div></div>
+ <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}.</p>`,'appx',c.key==='eq'?['A','Appendix (PDF)']:null);
+ mk($('#apc_'+c.key),pathCfg(c))});
+const EQ=CL.find(c=>c.key==='eq'&&!c.error);
+if(EQ)slide('ap_ccy','Appendix',`<p class="eyebrow">Appendix · Equities</p><h2 style="font-size:calc(var(--u)*28)">Equity returns for a EUR and a CHF investor</h2>
+ <p class="sub">Price return plus the currency move. YTD matches the FX impact view.</p>
+ <div class="body"><div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In EUR</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,null,'EUR')}</div></div>
+ <div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In CHF</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,null,'CHF')}</div></div></div>
+ <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(EQ.asof)}.</p>`,'appx');
+document.querySelectorAll('#ap_ccy tr.row').forEach(tr=>tr.removeAttribute('onclick'));
+
+/* ---------- navigation, full screen, PDF ---------- */
+const links=[...document.querySelectorAll('.side a')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{threshold:.55});
+document.querySelectorAll('.slide').forEach(s=>io.observe(s));
+const visible=()=>[...document.querySelectorAll('.slide')].filter(s=>s.offsetParent);
+function current(){const ss=visible(),mid=window.innerHeight/2;let best=0,bd=1e9;ss.forEach((s,k)=>{const r=s.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-mid);if(d<bd){bd=d;best=k}});return best}
+function go(step){const ss=visible(),k=Math.max(0,Math.min(ss.length-1,current()+step));ss[k].scrollIntoView({block:'center'})}
+function present(on){const k=current();document.body.classList.toggle('present',on);closeD();
+ if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
+ if(!on&&document.fullscreenElement)document.exitFullscreen();
+ setTimeout(()=>{refit();visible()[k].scrollIntoView({block:'center'})},120)}
+$('#present').onclick=()=>present(true);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('present'))present(false)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(document.body.classList.contains('open'))return closeD();if(document.body.classList.contains('present'))present(false);return}
+ if(e.key==='f'||e.key==='F'){present(!document.body.classList.contains('present'));return}
+ if(document.body.classList.contains('open'))return;
+ if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+ if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(-1)}});
+$('#pdfview').onclick=()=>{const on=document.body.classList.toggle('pdfview');$('#pdfview').textContent=on?'Back to the HTML version':'Show the PDF version';
+ document.querySelectorAll('.apnav').forEach(a=>a.style.display=on?'flex':'none');refit()};
+window.preparePrint=()=>{document.body.classList.add('pdfview');Chart.defaults.font.size=12.5;charts.forEach(c=>{c.resize();c.update('none')})};
+window.addEventListener('beforeprint',()=>{Chart.defaults.font.size=12.5;charts.forEach(c=>{c.resize();c.update('none')})});
+refit();
+</script>
+</body></html>
