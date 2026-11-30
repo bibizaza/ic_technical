@@ -19,7 +19,6 @@ the same files the pptx uses. No Bloomberg call.
 
 | HTML slide | Replaces in the pptx | Extra layers in the HTML |
 |---|---|---|
-| At a glance | (new) | period switch; click a box to open its slide |
 | Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | period 1W to YTD, YTD path, currency Local / EUR / CHF |
 | Currencies | weekly, historical | period, YTD path |
 | Crypto | weekly, historical, YTD evolution | period, YTD path |

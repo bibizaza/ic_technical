@@ -59,14 +59,6 @@ table{border-collapse:collapse;width:100%}
 .pt tr.grp td{font-size:calc(var(--u)*10.5);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700;padding-top:calc(var(--u)*7);border-top:none;text-align:left}
 .ic{width:calc(var(--u)*17);height:calc(var(--u)*17);object-fit:contain;vertical-align:-.2em;margin-right:calc(var(--u)*6);border-radius:2px}
 .cc{display:inline-block;font-size:.72em;color:var(--dim);font-weight:600;margin-left:calc(var(--u)*5)}
-/* glance */
-.glance{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:calc(var(--u)*14);flex:1;min-height:0;margin-top:calc(var(--u)*12)}
-.gc{cursor:pointer;display:flex;flex-direction:column;gap:calc(var(--u)*6);transition:box-shadow .15s}
-.gc:hover{box-shadow:0 8px 20px -12px #8c6d2b80;border-color:#d8c690}
-.gc h3{font-size:calc(var(--u)*15);color:var(--gold-ink);letter-spacing:.02em}
-.gc .bw{display:flex;justify-content:space-between;font-size:calc(var(--u)*13.5);color:var(--text-2)}
-.gc .bw b{font-variant-numeric:tabular-nums}
-.gc .go{position:absolute;right:calc(var(--u)*12);top:calc(var(--u)*12);font-size:calc(var(--u)*12);color:var(--gold);font-weight:600}
 /* drawer */
 .scrim{position:fixed;inset:0;background:#1d231f33;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,92vw);background:#fff;box-shadow:-20px 0 40px -20px #0004;transform:translateX(105%);transition:transform .22s;z-index:9;overflow:auto;padding:24px 26px}
@@ -94,7 +86,7 @@ body.present .exitfs{display:block}
  body{background:#fff}.side,.drawer,.scrim,.exitfs,.tools{display:none!important}
  main{margin:0;padding:0;gap:0;display:block}
  .slide{width:1280px;max-width:none;height:800px;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always}
- .appx{display:block}.gc .go{visibility:hidden}.pt th.sel,.pt td.sel{outline:none}
+ .appx{display:block}.pt th.sel,.pt td.sel{outline:none}
 }
 </style></head>
 <body>
@@ -166,28 +158,7 @@ function headline(c,h,ccy){
  if(ups===rs.length)return `All ${rs.length} rose ${w}; ${hi.n} led (${fv(hi.v,u)})`;
  return `${hi.n} leads (${fv(hi.v,u)}), ${lo.n} lags (${fv(lo.v,u)}) ${w}`}
 
-/* ---------- slide 1: performance at a glance ---------- */
 const CL=D.classes;
-const g={h:'1W'};
-const gs=slide('glance','Performance',`<p class="eyebrow">Performance at a glance</p><h2 id="g_h2"></h2>
-<p class="sub">Best and worst in each asset class. Click a box to open its slide.</p>
-<div class="tools" data-s="glance"><span class="lab">Period</span>${H.map(h=>`<button class="tg" data-h="${h}">${h}</button>`).join('')}</div>
-<div class="glance">${CL.map(c=>`<div class="card gc" onclick="document.getElementById('p_${c.key}').scrollIntoView({block:'center'})"><span class="go">Open ›</span><h3>${c.title}</h3><div id="gc_${c.key}" style="display:flex;flex-direction:column;gap:calc(var(--u)*5);flex:1;min-height:0"></div></div>`).join('')}</div>
-<p class="src">Source: Bloomberg, Herculis Partners. Local currency. Rates: change in yield, basis points.</p>`,'',['1','At a glance']);
-function drawGlance(){
- gs.querySelectorAll('.tg[data-h]').forEach(b=>b.classList.toggle('on',b.dataset.h===g.h));
- let up=0,n=0;
- CL.forEach(c=>{const el=$('#gc_'+c.key);if(c.error){el.innerHTML=`<span class="err">Data missing</span>`;return}
-  const v=vals(c,g.h),rs=c.rows.map((r,i)=>({r,v:v[i]})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
-  if(c.key!=='rt')rs.forEach(x=>{n++;if(x.v>0)up++});
-  const max=Math.max(...rs.map(x=>Math.abs(x.v)),1e-9);
-  const best=c.invert?rs[rs.length-1]:rs[0],worst=c.invert?rs[0]:rs[rs.length-1];
-  el.innerHTML=`<div class="bw"><span>Best: ${icon(best.r.icon)}${best.r.name}</span><b style="color:${col(c,best.v)}">${fv(best.v,c.unit)}</b></div>
-   <div class="bw"><span>Worst: ${icon(worst.r.icon)}${worst.r.name}</span><b style="color:${col(c,worst.v)}">${fv(worst.v,c.unit)}</b></div>
-   <div style="display:flex;align-items:flex-end;gap:2px;flex:1;min-height:calc(var(--u)*30);margin-top:calc(var(--u)*4)">${rs.map(x=>`<i title="${x.r.name} ${fv(x.v,c.unit)}" style="flex:1;height:${Math.max(4,Math.abs(x.v)/max*100)}%;background:${col(c,x.v)};opacity:.8;border-radius:2px 2px 0 0"></i>`).join('')}</div>`});
- $('#g_h2').textContent=`${up} of ${n} markets rose ${WHEN[g.h]}`}
-gs.querySelectorAll('.tg[data-h]').forEach(b=>b.onclick=()=>{g.h=b.dataset.h;drawGlance()});
-drawGlance();
 
 /* ---------- one slide for each asset class ---------- */
 const ST={};
@@ -228,7 +199,7 @@ CL.forEach((c,ci)=>{
   <span class="sep"></span><span class="lab">View</span><button class="tg" data-v="bars">Ranking</button><button class="tg" data-v="path">YTD path</button>${ccySw}</div>
  <div class="body"><div class="card chartbox" style="flex:1.05"><canvas id="cv_${c.key}"></canvas></div>
   <div class="card" style="flex:1.25;overflow:hidden" id="tb_${c.key}"></div></div>`}
- <p class="src" id="src_${c.key}"></p>`,'',[String(ci+2),c.title]);
+ <p class="src" id="src_${c.key}"></p>`,'',[String(ci+1),c.title]);
  if(c.error)return;
  let ch=mk($('#cv_'+c.key),barCfg(c,st.h,st.ccy));
  function draw(rebuild){
