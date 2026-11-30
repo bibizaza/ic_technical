@@ -17,14 +17,19 @@ the same files the pptx uses. No Bloomberg call.
 
 ## What is in it
 
-Each asset class has two pages:
+Each asset class has two pages. One page, one message, one order:
 
-1. **This week**: ranked bars and a table of all periods. Period switch 1W to YTD.
-2. **Since 1 January**: the year-so-far lines and the YTD ranking. Click a legend name to hide a line.
+1. **This week**: one ranking, best at the top (rates: biggest fall in yield at the top).
+   No table and no switches.
+2. **Year to date**: the YTD ranking next to the year-so-far lines. The dot next to a name
+   is the colour of its line; point at a name to light up its line.
 
-| Asset class | Replaces in the pptx | Extra switches |
+The table with all periods (1W to YTD) is in the PDF appendix, and opens in the HTML
+when you click a name.
+
+| Asset class | Replaces in the pptx | Switches (YTD page) |
 |---|---|---|
-| Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | currency Local / EUR / CHF (both pages) |
+| Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | currency Local / EUR / CHF |
 | Currencies | weekly, historical | |
 | Crypto | weekly, historical, YTD evolution | lines Main / All |
 | Rates | weekly, historical | maturity 2Y / 10Y / 30Y for the lines |
@@ -34,8 +39,8 @@ Each asset class has two pages:
 Click any name or bar: a side panel shows all periods and that name's year so far.
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
-The PDF prints each page as it opens (1W, local currency), then an appendix page with
-the equity returns in EUR and CHF.
+The PDF prints the 12 pages as they open (local currency), then the appendix: one
+all-periods table per asset class and the equity returns in EUR and CHF.
 
 ## Numbers
 
