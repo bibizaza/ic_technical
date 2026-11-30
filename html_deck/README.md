@@ -17,20 +17,25 @@ the same files the pptx uses. No Bloomberg call.
 
 ## What is in it
 
-| HTML slide | Replaces in the pptx | Extra layers in the HTML |
+Each asset class has two pages:
+
+1. **This week**: ranked bars and a table of all periods. Period switch 1W to YTD.
+2. **Since 1 January**: the year-so-far lines and the YTD ranking. Click a legend name to hide a line.
+
+| Asset class | Replaces in the pptx | Extra switches |
 |---|---|---|
-| Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | period 1W to YTD, YTD path, currency Local / EUR / CHF |
-| Currencies | weekly, historical | period, YTD path |
-| Crypto | weekly, historical, YTD evolution | period, YTD path |
-| Rates | weekly, historical | period, YTD path (10Y by default) |
-| Credit | weekly, historical | period, YTD path |
-| Commodities | weekly, historical, YTD evolution | period, YTD path |
+| Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | currency Local / EUR / CHF (both pages) |
+| Currencies | weekly, historical | |
+| Crypto | weekly, historical, YTD evolution | lines Main / All |
+| Rates | weekly, historical | maturity 2Y / 10Y / 30Y for the lines |
+| Credit | weekly, historical | |
+| Commodities | weekly, historical, YTD evolution | lines Main / All |
 
 Click any name or bar: a side panel shows all periods and that name's year so far.
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
-The PDF prints each slide as it opens (1W, local currency), then an appendix with every
-hidden layer: the YTD path of each class and the equity returns in EUR and CHF.
+The PDF prints each page as it opens (1W, local currency), then an appendix page with
+the equity returns in EUR and CHF.
 
 ## Numbers
 

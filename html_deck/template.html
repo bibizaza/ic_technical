@@ -94,7 +94,7 @@ body.present .exitfs{display:block}
  <div class="brand"><img src="__CREST__" alt=""><div><b>Technical Update</b><small id="cdate"></small></div></div>
  <h4>Performance</h4>
  <div id="nav"></div>
- <div class="help">Switch the period (1W to YTD) on each slide. "YTD path" shows the year so far. Click a name for its detail. Press F for full screen.</div>
+ <div class="help">Switch the period (1W to YTD) on each slide. Each asset class has two pages: this week, then since 1 January. Click a name for its detail. Press F for full screen.</div>
  <div class="btns">
   <button class="btn solid" id="present">Present full screen (F)</button>
   <button class="btn" id="pdfview">Show the PDF version</button>
@@ -121,7 +121,7 @@ const GREEN='#287451',RED='#a74950';
 const PAL=['#252d2a','#97752c','#287451','#4f7bb5','#a74950','#8a938c','#6c9a3c','#c46a2b','#7a5ea8','#2b8a9a','#b38b1d','#3d5a80','#d07b9a','#9c6644','#5f6a63'];
 const CREST=$('.brand img').src;
 const H=D.horizons;
-const WHEN={'1W':'this week','1M':'over one month','3M':'over three months','6M':'over six months','12M':'over one year','YTD':'since 1 January'};
+const WHEN={'1W':'this week','1M':'over one month','3M':'over three months','6M':'over six months','12M':'over one year','YTD':'YTD'};
 const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const mon=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{month:'short'});
 const minus=s=>String(s).replace(/-/g,'−');
@@ -171,9 +171,9 @@ function tableHTML(c,h,ccy){
   out+=`<tr class="row" onclick="openRow('${c.key}',${i})"><td>${icon(r.icon)}${r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
    H.map((k,j)=>{const v=ccyOn?c.ccy[ccy][r.ticker][k]:r.r[k];return `<td class="${k===h?'sel':''}" style="${heat(c,v,cols[j])}">${fv(v,c.unit)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
-function barCfg(c,h,ccy){
+function barCfg(c,h,ccy,sort){
  const v=vals(c,h,ccy);let idx=c.rows.map((_,i)=>i).filter(i=>v[i]!=null);
- if(c.sort)idx.sort((a,b)=>v[b]-v[a]);
+ if(c.sort||sort)idx.sort((a,b)=>v[b]-v[a]);
  const labels=idx.map(i=>c.rows[i].name),data=idx.map(i=>v[i]);
  return {type:'bar',data:{labels,datasets:[{data,backgroundColor:data.map(x=>col(c,x)),borderRadius:4,barPercentage:.72,categoryPercentage:.9}]},
   options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:8}},
@@ -181,8 +181,8 @@ function barCfg(c,h,ccy){
    plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:x=>' '+fv(x.raw,c.unit,c.unit==='bp'?1:2),footer:()=>'Click for the detail'}}},
    scales:{x:{grid:{color:'#eef0eb'},border:{display:false},ticks:{callback:x=>fv(x,c.unit,0)}},
     y:{grid:{display:false},ticks:{autoSkip:false,color:'#252d2a',font:()=>({size:Math.round(fs()*1.04),weight:'600'})}}}}}}
-function pathCfg(c,names,labels){
- const P=c.paths,ser=names||(c.path_default&&c.path_default.length?c.path_default:Object.keys(P.series));
+function pathCfg(c,names,labels,ccy){
+ const P=ccy&&ccy!=='Local'&&c.ccy_paths?c.ccy_paths[ccy]:c.paths,ser=names||(c.path_default&&c.path_default.length?c.path_default:Object.keys(P.series));
  return {type:'line',data:{labels:P.dates,datasets:ser.filter(n=>P.series[n]).map((n,k)=>({label:n,data:P.series[n],
    borderColor:(c.colors&&c.colors[n])||PAL[k%PAL.length],borderWidth:1.6,pointRadius:0,spanGaps:true}))},
   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
@@ -190,32 +190,58 @@ function pathCfg(c,names,labels){
     tooltip:{...TT,itemSort:(a,b)=>b.raw-a.raw,callbacks:{title:it=>fmtD(P.dates[it[0].dataIndex]),label:x=>` ${x.dataset.label}: ${fv(x.raw,c.unit)}`}}},
    scales:{x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:12,maxRotation:0,callback:(v,i)=>mon(P.dates[i])}},
     y:{grid:{color:'#eef0eb'},border:{display:false},ticks:{callback:x=>fv(x,c.unit,0)}}}}}}
-CL.forEach((c,ci)=>{
- const st=ST[c.key]={h:'1W',view:'bars',ccy:'Local'};
- const ccySw=c.ccy?`<span class="sep"></span><span class="lab">Currency</span>${['Local','EUR','CHF'].map(k=>`<button class="tg" data-c="${k}">${k==='Local'?'Local':'In '+k}</button>`).join('')}`:'';
- const s=slide('p_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title}</p><h2 id="h2_${c.key}"></h2>
+const ccySw=c=>c.ccy?`<span class="sep"></span><span class="lab">Currency</span>${['Local','EUR','CHF'].map(k=>`<button class="tg" data-c="${k}">${k==='Local'?'Local':'In '+k}</button>`).join('')}`:'';
+const srcTxt=(c,ccy,path)=>`Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}. `+
+ (c.unit==='bp'?'Change in yield, basis points.':ccy!=='Local'?`Returns for an investor in ${ccy}: price return plus the currency move.`:'Price return in local currency.')+
+ (path?' Lines: change since the first price of the year.':'');
+function swap(ch,canvas,cfg){const i=charts.indexOf(ch);ch.destroy();const n=new Chart(canvas,cfg);charts[i]=n;return n}
+let pg=0;
+CL.forEach(c=>{
+ /* page 1: this week (period switch kept) */
+ const st=ST[c.key]={h:'1W',ccy:'Local'};
+ const s=slide('p_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title} · This week</p><h2 id="h2_${c.key}"></h2>
  <p class="sub">${c.note?c.note+' ':''}Hover a bar for the value. Click a name for its detail.</p>
- ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="tools"><span class="lab">Period</span>${H.map(h=>`<button class="tg" data-h="${h}">${h}</button>`).join('')}
-  <span class="sep"></span><span class="lab">View</span><button class="tg" data-v="bars">Ranking</button><button class="tg" data-v="path">YTD path</button>${ccySw}</div>
+ ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="tools"><span class="lab">Period</span>${H.map(h=>`<button class="tg" data-h="${h}">${h}</button>`).join('')}${ccySw(c)}</div>
  <div class="body"><div class="card chartbox" style="flex:1.05"><canvas id="cv_${c.key}"></canvas></div>
   <div class="card" style="flex:1.25;overflow:hidden" id="tb_${c.key}"></div></div>`}
- <p class="src" id="src_${c.key}"></p>`,'',[String(ci+1),c.title]);
+ <p class="src" id="src_${c.key}"></p>`,'',[String(++pg),c.title+': week']);
+ if(!c.error){
+  let ch=mk($('#cv_'+c.key),barCfg(c,st.h,st.ccy));
+  const draw=rebuild=>{
+   s.querySelectorAll('.tg[data-h]').forEach(b=>b.classList.toggle('on',b.dataset.h===st.h));
+   s.querySelectorAll('.tg[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===st.ccy));
+   if(rebuild)ch=swap(ch,$('#cv_'+c.key),barCfg(c,st.h,st.ccy));
+   $('#tb_'+c.key).innerHTML=tableHTML(c,st.h,st.ccy);
+   $('#h2_'+c.key).textContent=headline(c,st.h,st.ccy);
+   $('#src_'+c.key).textContent=srcTxt(c,st.ccy,false)};
+  s.querySelectorAll('.tg[data-h]').forEach(b=>b.onclick=()=>{st.h=b.dataset.h;draw(true)});
+  s.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{st.ccy=b.dataset.c;draw(true)});
+  draw(false)}
+
+ /* page 2: since 1 January (year-so-far lines + YTD ranking) */
+ const sy={ccy:'Local',set:c.key==='rt'?'10Y':'main'};
+ const all=Object.keys(c.paths.series),main=c.path_default&&c.path_default.length?c.path_default:all;
+ const sets=c.key==='rt'?['2Y','10Y','30Y'].map(t=>[t,t]):main.length<all.length?[['main','Main'],['all','All']]:[];
+ const names=()=>c.key==='rt'?c.rows.filter(r=>r.tenor===sy.set).map(r=>r.name):sy.set==='all'?all:main;
+ const setSw=sets.length?`<span class="lab">${c.key==='rt'?'Maturity':'Lines'}</span>${sets.map(([k,l])=>`<button class="tg" data-s="${k}">${l}</button>`).join('')}`:'';
+ const y=slide('y_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title} · Since 1 January</p><h2 id="yh2_${c.key}"></h2>
+ <p class="sub">${c.note?c.note+' ':''}Click a name in the legend to hide or show its line. Click a bar for the detail.</p>
+ ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="tools">${setSw}${sets.length?ccySw(c):ccySw(c).replace('<span class="sep"></span>','')}</div>
+ <div class="body"><div class="card chartbox" style="flex:1.55"><canvas id="yp_${c.key}"></canvas></div>
+  <div class="card chartbox" style="flex:1"><canvas id="yb_${c.key}"></canvas></div></div>`}
+ <p class="src" id="ysrc_${c.key}"></p>`,'',[String(++pg),c.title+': YTD']);
  if(c.error)return;
- let ch=mk($('#cv_'+c.key),barCfg(c,st.h,st.ccy));
- function draw(rebuild){
-  s.querySelectorAll('.tg[data-h]').forEach(b=>{b.classList.toggle('on',b.dataset.h===st.h);b.disabled=st.view==='path'});
-  s.querySelectorAll('.tg[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===st.view));
-  s.querySelectorAll('.tg[data-c]').forEach(b=>{b.classList.toggle('on',b.dataset.c===st.ccy);b.disabled=st.view==='path'});
-  if(rebuild){const i=charts.indexOf(ch);ch.destroy();ch=new Chart($('#cv_'+c.key),st.view==='path'?pathCfg(c):barCfg(c,st.h,st.ccy));charts[i]=ch}
-  $('#tb_'+c.key).innerHTML=tableHTML(c,st.h,st.ccy);
-  $('#h2_'+c.key).textContent=st.view==='path'?`${c.title}: the year so far`:headline(c,st.h,st.ccy);
-  $('#src_'+c.key).textContent=`Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}. `+
-   (c.unit==='bp'?'Change in yield, basis points.':st.ccy!=='Local'&&st.view!=='path'?`Returns for an investor in ${st.ccy}: price return plus the currency move.`:'Price return in local currency.')+
-   (st.view==='path'?' YTD path: change since the first price of the year.':'')}
- s.querySelectorAll('.tg[data-h]').forEach(b=>b.onclick=()=>{st.h=b.dataset.h;draw(true)});
- s.querySelectorAll('.tg[data-v]').forEach(b=>b.onclick=()=>{if(st.view===b.dataset.v)return;st.view=b.dataset.v;draw(true)});
- s.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{st.ccy=b.dataset.c;draw(true)});
- draw(false);
+ const pcfg=()=>pathCfg(c,names(),null,sy.ccy),bcfg=()=>barCfg(c,'YTD',sy.ccy,true);
+ let yp=mk($('#yp_'+c.key),pcfg()),yb=mk($('#yb_'+c.key),bcfg());
+ const ydraw=rebuild=>{
+  y.querySelectorAll('.tg[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===sy.set));
+  y.querySelectorAll('.tg[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===sy.ccy));
+  if(rebuild){yp=swap(yp,$('#yp_'+c.key),pcfg());yb=swap(yb,$('#yb_'+c.key),bcfg())}
+  $('#yh2_'+c.key).textContent=headline(c,'YTD',sy.ccy);
+  $('#ysrc_'+c.key).textContent=srcTxt(c,sy.ccy,true)};
+ y.querySelectorAll('.tg[data-s]').forEach(b=>b.onclick=()=>{sy.set=b.dataset.s;ydraw(true)});
+ y.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{sy.ccy=b.dataset.c;ydraw(true)});
+ ydraw(false);
 });
 
 /* ---------- detail drawer for one name ---------- */
@@ -233,18 +259,12 @@ function openRow(k,i){const c=CL.find(x=>x.key===k),r=c.rows[i];$('#dbody').inne
 function closeD(){document.body.classList.remove('open')}
 
 /* ---------- appendix: the hidden layers, printed in the PDF ---------- */
-CL.filter(c=>!c.error).forEach(c=>{
- const s=slide('ap_'+c.key,'Appendix',`<p class="eyebrow">Appendix · ${c.title}</p><h2 style="font-size:calc(var(--u)*28)">${c.title}: the year so far</h2>
- <p class="sub">${c.unit==='bp'?'Change in yield since the first day of the year, basis points.':'Change since the first price of the year, local currency.'}</p>
- <div class="body"><div class="card chartbox"><canvas id="apc_${c.key}"></canvas></div></div>
- <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}.</p>`,'appx',c.key==='eq'?['A','Appendix (PDF)']:null);
- mk($('#apc_'+c.key),pathCfg(c))});
 const EQ=CL.find(c=>c.key==='eq'&&!c.error);
 if(EQ)slide('ap_ccy','Appendix',`<p class="eyebrow">Appendix · Equities</p><h2 style="font-size:calc(var(--u)*28)">Equity returns for a EUR and a CHF investor</h2>
  <p class="sub">Price return plus the currency move. YTD matches the FX impact view.</p>
  <div class="body"><div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In EUR</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,null,'EUR')}</div></div>
  <div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In CHF</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,null,'CHF')}</div></div></div>
- <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(EQ.asof)}.</p>`,'appx');
+ <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(EQ.asof)}.</p>`,'appx',['A','Appendix (PDF)']);
 document.querySelectorAll('#ap_ccy tr.row').forEach(tr=>tr.removeAttribute('onclick'));
 
 /* ---------- navigation, full screen, PDF ---------- */

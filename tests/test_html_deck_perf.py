@@ -78,6 +78,10 @@ def test_eur_return_is_fx_impact_formula(excel, data):
     # DAX is already in EUR: same as local
     loc = next(r for r in _cls(data, "eq")["rows"] if r["ticker"] == "DAX Index")["r"]["1M"]
     assert _cls(data, "eq")["ccy"]["EUR"]["DAX Index"]["1M"] == pytest.approx(loc, abs=1e-6)
+    # the YTD page lines in EUR: DAX equals local, S&P differs by the currency move
+    eq_c = _cls(data, "eq")
+    assert eq_c["ccy_paths"]["EUR"]["series"]["Dax"] == eq_c["paths"]["series"]["Dax"]
+    assert eq_c["ccy_paths"]["EUR"]["series"]["S&P 500"] != eq_c["paths"]["series"]["S&P 500"]
 
 
 def test_rates_are_basis_points(excel, data):
