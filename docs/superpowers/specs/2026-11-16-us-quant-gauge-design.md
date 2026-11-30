@@ -1083,3 +1083,55 @@ registered run; both are reported.
 cut by about half in all 10 (G2 10 of 10). Closest: STOXX 600 (fails G4 only, p 0.015; the only market with
 the earnings key) and Nasdaq 100 (fails G1 only, first half 0.449 vs 0.454). Most markets lose to buy and hold
 after about 2005. No change to the US product; no market gets a gauge. See `RESULTS_markets.md`.
+
+### 12CH. SMI with its own second key — batch of 2, pre-registration (2026-11-30, before any run)
+
+**Why.** User (after spec 12): each market needs its own model; Switzerland is driven by the franc.
+In spec 12 the SMI gauge had no second key (DMAS alone): Sharpe 0.52 vs buy and hold 0.50, worse after 2008.
+The US product has two keys (trend AND earnings); on STOXX 600 the earnings key lifted Sharpe 0.46 → 0.55.
+
+**Warning written before the run.** The SMI was opened in spec 12 (run 2) and both ideas were chosen after
+that. The CHF idea comes from HTEI, built on SMI data 2010–2026. A PASS is weaker evidence than a fresh
+idea; the live record decides. Prior: A passes about 1 in 3; B about 1 in 4.
+
+**Base = the SMI gauge of spec 12, unchanged** (`run_markets`, market SMI: `SSMI.INDX` + 2.5%/252, CH cash,
+fear index V2X / lagged VIX, no B, cash condition DMAS < 45 alone).
+
+**A — earnings key + Swiss fear index ("complete the inputs").**
+- Cash condition = DMAS < 45 AND REV_z < 0, with REV_z from SMI BEst EPS FY1 / FY2 by the 6.1 method
+  (roll detection, 63-day revisions, 5-year z, minimum 3 years). FY2 equal to FY1 → missing. NaN → "out".
+- Fear index for F = VSMI (`V3X Index`) from its first date; before it, as the base.
+- Data: user's Bloomberg export `YYYY-MM-DD_smi_eps.xlsx` (SMI Index last price, BEst EPS Rolling Relative
+  Current (1) and Next (2) Annuals, V3X Index), stored as `BBG_SMI_EPS_FY1`, `BBG_SMI_EPS_FY2`, `BBG_V3X`.
+  If FY2 has stray early points (as SXXP), FY2 is used from the first date after which it is daily and
+  differs from FY1; this date is fixed from the inputs and written in the results before any return is run.
+
+**B — franc key.** EURCHF = `FRED_DEXSZUS` × `FRED_DEXUSEU` (daily from 1999-01-04; FRED noon New York
+rates, after the SMI close, so the value used on day t is the last one strictly before t).
+- `CHF(t) = ln(EURCHF(t) / EURCHF(t − 63))`; `CHF_z` = z-score against the previous 1,260 trading days,
+  minimum 756 (the REV_z machinery, `revisions.rev_zscore`). Key "in" when CHF_z ≥ 0 (franc weaker than
+  usual = risk-on), "out" when CHF_z < 0 (franc strengthening = stress). NaN → "out".
+- Cash condition = DMAS < 45 AND CHF key out. Fear index as the base.
+- Known limit: the SNB floor (2011-09-06 → 2015-01-15) froze EURCHF near 1.20; the key carries little there.
+
+**Everything else as the base** (vol size, F, S, month lock, 5-point sizes, `act_on_change`, 10 bp).
+
+**Window per test.** From the first decision day on which the test's key is defined, to the last SMI day.
+The base is measured on the same days (slices of its full run). Halves split at the middle trading day.
+
+**Gates (each test; all must pass).**
+- G1. Sharpe(test) > Sharpe(base) on the window and on both halves.
+- G2. Worst fall(test) no more than 2 points deeper than base.
+- G3. Paired block bootstrap test vs base (63-day blocks, 2,000 draws, seed 7): not-better share < 25%.
+- G4. Placebo: 1,000 draws, `default_rng(7)`; the daily key in/out series (on decision days, defined part)
+  is shifted in a circle by a random 252 to n − 252 days, then the test runs unchanged. p = share of placebo
+  Sharpe ≥ real. **Pass if p ≤ 0.05** (two tests: 0.10 / 2).
+- G5. Sharpe(test) > Sharpe(buy and hold) on the window.
+
+**Consequence (declared now).** PASS → proposed to the user as the SMI gauge; the user decides. If both pass,
+the one with the higher window Sharpe is proposed. FAIL → rejected list; the SMI gets no gauge from this.
+Information only (no gate): both keys together (cash only if DMAS < 45 AND earnings out AND franc out),
+share of days each key is out, trades a year, today's state.
+
+**One run** of both tests together, only when the Bloomberg file is stored. No change of keys, windows,
+thresholds or gates after the run. Code `research/us_gauge/run_smi.py`, results `research/us_gauge/RESULTS_smi.md`.
