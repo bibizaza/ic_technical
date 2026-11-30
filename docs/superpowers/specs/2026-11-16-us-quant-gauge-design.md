@@ -974,3 +974,91 @@ Nothing in this section has been computed. Unemployment appeared before only as 
 **One run.** Code `research/us_gauge/run_kr.py`, results `research/us_gauge/RESULTS_kr.md`.
 
 **6KR result (2026-11-24, one run).** KR FAIL (G1, G3, G4; G2 passes). Sharpe 0.745 vs 0.808, placebo p 0.35. No change to the product. See `RESULTS_kr.md`.
+
+## 12. The locked gauge on other equity markets — pre-registration (2026-11-30, before any run)
+
+**Question.** Does the locked product (11d, 11e) beat buy and hold in other equity markets, with the US
+parameters unchanged? No re-tuning: 15% volatility target on 21 days, 5-point sizes, trade when the
+gap is 10 points or more (or to / from cash), DMAS 45 / 30, month lock, F floor 50%, S at
+max(live, 50%), B at 100%, 10 bp. Nothing in this section has been run. The US product stays locked
+whatever the result.
+
+**Markets (10) and inputs.** One row = one test. "Sub." = a substitute for a US input that does not exist.
+
+| # | Market | Closes P (signals and returns) | Equity return | Cash | Fear index for F | B | Earnings key |
+|---|---|---|---|---|---|---|---|
+| 1 | STOXX Europe 600 | `BBG_SXXP` (price) | P change + 3.0%/252 (as 6s) | DE 3M (`FRED_IR3TIB01DEM156N`) to 1998-12, Euribor 3M (`ECB_EURIBOR3M`) from 1999-01 | Sub.: V2X (`BBG_V2X`) from 1999-01-04, US VIX before | none | `BBG_SXXP_EPS_FY1/FY2` (6.1 method; FY2 used from 2005-04-05) |
+| 2 | Euro Stoxx 50 | `STOXX50E.INDX` (price) | + 3.0%/252 | as 1 | as 1 | none | Sub.: none |
+| 3 | DAX | `GDAXI.INDX` (total-return index) | P change | as 1 | as 1 | none | none |
+| 4 | FTSE 100 | `ISF.LSE_TR` (ETF, total return, GBP) | P change | GB 3M (`FRED_IR3TIB01GBM156N`) | as 1 | none | none |
+| 5 | SMI | `SSMI.INDX` (price) | + 2.5%/252 | CH call money (`FRED_IRSTCI01CHM156N`) to 1999-06, CH 3M from 1999-07 | as 1 | none | none |
+| 6 | Nikkei 225 | `N225.INDX` (price) | + 1.5%/252 | JP call money (`FRED_IRSTCI01JPM156N`) to 2002-03, JP 3M from 2002-04 | Sub.: US VIX | none | none |
+| 7 | MSCI EM | `EEM.US_TR` (ETF, USD) | P change | US cash as the product (T-bill, then BIL) | US VIX | none | none |
+| 8 | MSCI China | `MCHI.US_TR` (ETF, USD) | P change | US cash | US VIX | none | none |
+| 9 | Nasdaq 100 | `NDX.INDX` (price) | + 1.0%/252 | US cash | VIX | NYSE breadth, as the product | none |
+| 10 | Russell 2000 | `IWM.US_TR` (ETF, USD) | P change | US cash | VIX | NYSE breadth | none |
+
+Substitutes and why:
+- **No earnings key (9 of 10 markets).** Only STOXX 600 has stored BEst EPS. The key "R in" needs data, so
+  without it R is always "out" and DMAS decides alone (cash if DMAS < 45). This is the price skeleton of
+  6P / 6Q / 6M. For STOXX 600, REV_z undefined (before about 2008) also counts as "out" (as R3 in 6b).
+- **No local fear index.** Europe (1–5) uses VSTOXX, the only stored European one, and US VIX before 1999.
+  Japan, EM and China use US VIX (global fear). Before 1990 there is no fear index, so F cannot start.
+- **No breadth outside the US.** B is used only for the two US markets (9, 10), on NYSE breadth. Elsewhere
+  B is off.
+- **No index file** for FTSE 100, Russell 2000, MSCI EM, MSCI China on EODHD: the ETF total return is used
+  for both signals and returns (signals then see dividends; small).
+- **Price indices** get a fixed dividend proxy (round long-run yields, fixed now). Higher proxies make
+  buy and hold harder to beat, so the proxies do not favour the gauge. Price-only results are shown as
+  information.
+- TOPIX is on EODHD only from 2011-08, so Japan = Nikkei 225.
+
+**Rule (zero free choices left).** For each market, on its own trading days:
+- Clean P: drop NaN, non-positive and duplicate days. `ISF.LSE_TR`: divide values before 2001-10-19 by 5/3
+  (unadjusted 5:3 split, one-day −39.8%). Daily moves above 15% are listed in the report, not removed.
+- Cash per day = last monthly rate on or before the day / 100 / 252 (US: `data.cash_daily`).
+- v = min(1, 0.15/σ21) of the equity return (`run_vol.target_weight`). DMAS = `gauge.dmas_on(P)` on every
+  trading day. Keys read daily, month lock, mid-month exit if the cash condition holds and DMAS < 30
+  (`run_fast.states`). Cash condition = DMAS < 45 AND earnings key out.
+- F = `run_p.episodes(·, 0.5, 30)` on the fear index, floor 50%. S = `run_s.shock_episodes` on P, weight
+  max(live v, 50%). B (9, 10 only) = `run_b.thrust_episodes`, 100%.
+- Desired = max(state × v, F, S, B), rounded to 5 points; `act_on_change` (trade at t+1 if the gap is ≥ 10
+  points or to / from cash; earn from t+2); 10 bp per unit traded. The code is checked first on US inputs:
+  it must give exactly `run_t.product()` (a known result, not a test).
+- **Buy and hold** = the equity return on the same days.
+
+**Window per market.** First decision day = the later of the 252nd trading day after the first close and
+the first day with a cash rate. Last day = the last day of the shortest daily input used. Returns start at
+t + 2. Halves: split at the middle trading day of each market's return sample.
+
+**Gates (each market; all four must pass).**
+- G1. Sharpe (excess over local cash, `run_c.sharpe`) of the gauge > buy and hold on the full window AND on
+  both halves.
+- G2. Worst fall of the gauge shallower than buy and hold's (full window).
+- G3. Paired block bootstrap gauge vs buy and hold (`evaluate.bootstrap_not_better`, 63-day blocks, 2,000
+  draws, seed 7): not-better share < 25%.
+- G4. Placebo: 1,000 draws, `default_rng(7)`. Each draw shifts the gauge's desired weight series in a
+  circle by a random number of days between 252 and n − 252, then runs it through the same trading rule.
+  p = share of placebo Sharpe ≥ real Sharpe. **Pass if p ≤ 0.01** (Bonferroni: 0.10 / 10 markets).
+- A market whose return sample is shorter than 15 years is marked "short sample" (low power); its verdict
+  stands but counts as weak.
+
+**What PASS / FAIL means (declared now).**
+- Per market: PASS = the US gauge works there unchanged; it may be shown on that market's slide, the user
+  decides. FAIL = no gauge for that market; nothing is re-tuned to make it pass.
+- Overall: the signal **replicates** if at least 5 of 10 markets PASS; **partly** if 1 to 4; **does not
+  replicate** if none. The US product does not change in any case.
+
+**Information only (same run, no gate).** Per market: build-up (keys only 100/0; + vol size; the full
+gauge), Sharpe without the dividend proxy, return a year, worst fall, trades a year, share of days in cash,
+episodes of F, S, B, and today's weight. STOXX 600 also with DMAS alone (no earnings key).
+
+**What has been seen before (honesty).** The ML study (`RESULTS_ml.md`) printed product-skeleton Sharpe
+ratios from 2000 for SXXP, STOXX50E, GDAXI, SSMI and N225 (price only, no buy-and-hold column). 6L used
+N225 (S at 100% vs live), and 6s / 6sl used SXXP (S on R0). No gauge vs buy-and-hold comparison has been
+computed for any of these 10 markets. NDX, IWM, EEM (as an equity market), MCHI and ISF were never used for
+a rule. Inputs were inspected only for data errors (dates, gaps, big moves, EPS roll dates: one roll a year
+2006–2026 for SXXP). Prior: about 5 of 10 PASS; the halves in G1 and the 1% placebo bar are the hard parts.
+
+**One run.** No change of markets, inputs, proxies, windows or gates after the run. Code
+`research/us_gauge/run_markets.py` (needs `--one-run`), results `research/us_gauge/RESULTS_markets.md`.
