@@ -10,19 +10,21 @@ body{width:1600px;height:1000px;font-family:Calibri,'Segoe UI',Arial,sans-serif;
 .head h2{color:var(--sky);font-size:44px;font-weight:700;line-height:1.05}
 .head p{font-size:22px;font-weight:700;margin-top:10px;max-width:1300px;line-height:1.3}
 .body{position:absolute;left:72px;top:262px;width:1456px;height:672px;display:flex;gap:24px}
-.left{width:470px;display:flex;flex-direction:column;gap:16px}
-.dec{background:var(--navy);color:#fff;border-radius:14px;padding:20px 26px}
+.left{width:470px;display:flex;flex-direction:column;gap:12px}
+.dec{background:var(--navy);color:#fff;border-radius:14px;padding:16px 24px}
 .dec small{display:block;font-size:14px;letter-spacing:2px;color:#C8D3E3;font-weight:700}
 .dec .row{display:flex;align-items:baseline;gap:18px;margin-top:6px}
-.dec b{font-size:64px;line-height:1;letter-spacing:1px}
-.dec .pct{font-size:64px;font-weight:700;color:var(--gold);line-height:1}
+.dec b{font-size:56px;line-height:1;letter-spacing:1px}
+.dec .pct{font-size:56px;font-weight:700;color:var(--gold);line-height:1}
 .dec .mix{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:16px 0 8px}
 .dec .mix i{display:block;height:100%}
 .dec .leg{display:flex;justify-content:space-between;font-size:16px;color:#C8D3E3;font-weight:700}
-.dec .last{margin-top:10px;font-size:15px;color:#C8D3E3}
+.dec .why{margin-top:6px;font-size:15px;color:#fff;line-height:1.3}
+.dec .why .tg{color:var(--gold);font-weight:700}
+.dec .last{margin-top:6px;font-size:15px;color:#C8D3E3}
 .trig{border:1px solid var(--line);border-radius:14px;padding:16px 22px;flex:1;display:flex;flex-direction:column}
 .trig h3{font-size:19px;margin-bottom:6px}
-.tr{display:flex;gap:14px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}
+.tr{display:flex;gap:14px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
 .tr:first-of-type{border-top:none}
 .ic{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px}
 .tr b{display:block;font-size:18px}
@@ -51,11 +53,12 @@ svg text{font-family:Calibri,'Segoe UI',Arial,sans-serif}
   <div class="dec">
    <small>COMMITTEE · WEDNESDAY 18 NOVEMBER</small>
    <div class="row"><b>HOLD</b><span class="pct">75%</span></div>
-   <div class="mix"><i style="width:75%;background:var(--gold)"></i><i style="flex:1;background:#5B7594"></i></div>
+   <svg width="400" height="66" style="display:block;margin:8px 0 0"><text x="300.0" y="11" font-size="12" fill="#C8D3E3" text-anchor="middle" font-weight="700">NO-TRADE ZONE</text><path d="M261.0,20 V15 H339.0 V20" fill="none" stroke="#C8D3E3" stroke-width="1.5"/><rect x="0" y="24" width="400" height="14" rx="7" fill="#5B7594"/><rect x="0" y="24" width="300.0" height="14" rx="7" fill="#C9A227"/><rect x="260.0" y="22" width="80.0" height="18" rx="4" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-dasharray="3 3"/><path d="M280.0,41 l-6,9 h12 z" fill="#fff"/><text x="280.0" y="63" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="700">target 70%</text></svg>
    <div class="leg"><span>75% S&amp;P 500</span><span>25% ETF on T-Bills</span></div>
+   <div class="why">Target today <span class="tg">70%</span> = 15% ÷ 21.7% volatility. Inside the zone: no trade. We move only at 65% or 85%; smaller moves are not worth the cost.</div>
    <div class="last">No trade since the last committee. Last trade: Fri 6 Nov, 100% → 75%.</div>
   </div>
-  <div class="trig"><h3>What would make us trade</h3><div class="tr"><div class="ic" style="background:#D97706">↓</div><div><b>Cut to 65% or less</b><span>if volatility rises above <em class="near">22.2%</em> (now 21.7%)</span></div></div><div class="tr"><div class="ic" style="background:#16A34A">↑</div><div><b>Raise to 85% or more</b><span>if volatility falls below <em>18.2%</em> (now 21.7%)</span></div></div><div class="tr"><div class="ic" style="background:#DC2626">✕</div><div><b>Go to cash</b><span>on 1 Dec if trend &lt; 45 <em>and</em> earnings &lt; 0 (now 41 and +0.9); any day if trend &lt; 30 and earnings &lt; 0</span></div></div><div class="tr"><div class="ic" style="background:#94A3B8">↺</div><div><b>Early buy-back rules: standby</b><span>used only in cash. Today: VIX 19, −3% from the 1‑year high, breadth 0.84 (trigger 1.97)</span></div></div><div class="tr"><div class="ic" style="background:#DC2626">!</div><div><b>Stress warning light: 0%</b><span>information only, no trade. Emerging markets down, US bonds down (100% = both up, 0% = both down).</span></div></div></div>
+  <div class="trig"><h3>What would make us trade</h3><div class="tr"><div class="ic" style="background:#D97706">↕</div><div><b>Change size: 65% or 85%</b><span>cut to 65% if volatility rises above <em class="near">22.2%</em>; raise to 85% if it falls below <em>18.2%</em> (now 21.7%)</span></div></div><div class="tr"><div class="ic" style="background:#DC2626">✕</div><div><b>Go to cash</b><span>on 1 Dec if trend &lt; 45 <em>and</em> earnings &lt; 0 (now 41 and +0.9); any day if trend &lt; 30 and earnings &lt; 0</span></div></div><div class="tr"><div class="ic" style="background:#94A3B8">↺</div><div><b>Early buy-back rules: standby</b><span>used only in cash. VIX 19 · −3% from high · breadth 0.84</span></div></div><div class="tr"><div class="ic" style="background:#DC2626">!</div><div><b>Stress warning light: 0%</b><span>information only, no trade. Emerging markets down, US bonds down.</span></div></div></div>
  </div>
  <div class="right">
   <div class="chart">
