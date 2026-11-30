@@ -186,6 +186,8 @@ def trade(idx, desired, eq_ret, cash):
 
 def evaluate(M):
     idx, cash, eq = M['idx'], M['cash'], M['eq_ret']
+    start = M['days'][0]                    # spec 12 window: nothing before the first decision day (fix after run 1)
+    M['g']['desired'] = M['g']['desired'].where(idx >= start)
     r, w = trade(idx, M['g']['desired'], eq, cash)
     sample = r.dropna().index
     sample = sample[cash.reindex(sample).notna() & eq.reindex(sample).notna()]
@@ -226,7 +228,7 @@ def evaluate(M):
         info['price_only'] = (sharpe(rpo, c), sharpe(M['r_px'].reindex(sample), c))
     if M['use_eps']:
         g0 = gauge_desired(idx, M['px'], eq, M['dm'], None, M['fear'], M['td'])
-        r0, _ = trade(idx, g0['desired'], eq, cash)
+        r0, _ = trade(idx, g0['desired'].where(idx >= start), eq, cash)
         info['no_eps'] = stats(r0.reindex(sample), c)
     ws = w.loc[sample]
     info['trades'] = float((ws.diff().abs() > 1e-9).sum() / years)

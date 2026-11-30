@@ -1070,3 +1070,11 @@ a rule. Inputs were inspected only for data errors (dates, gaps, big moves, EPS 
    without FY2), so REV_z exists from about 2008, as written above.
 3. The generic code (`run_markets.gauge_desired`) gives exactly `run_t.product()` on US inputs
    (`python -m research.us_gauge.run_markets --check`).
+
+**12 correction (2026-11-30, after run 1).** Run 1 (commit ac987b3, output kept in
+`RESULTS_markets_run1_window_error.md`) had an implementation error: the layer series are 0, not empty,
+before the first decision day, so the gauge was held in cash from the first close and the return sample
+started about one year before the registered window (all markets except Nikkei). The halves, bootstrap and
+placebo were measured on that wrong sample. **Fix:** the desired weight is empty before the first decision
+day, so returns start at t + 2 as registered. No rule, input, proxy, window or gate changes. Run 2 is the
+registered run; both are reported.
