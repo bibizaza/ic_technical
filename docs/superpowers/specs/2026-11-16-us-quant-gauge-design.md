@@ -1078,3 +1078,8 @@ started about one year before the registered window (all markets except Nikkei).
 placebo were measured on that wrong sample. **Fix:** the desired weight is empty before the first decision
 day, so returns start at t + 2 as registered. No rule, input, proxy, window or gate changes. Run 2 is the
 registered run; both are reported.
+
+**12 result (2026-11-30, run 2, the registered run).** DOES NOT REPLICATE: 0 of 10 markets PASS. Worst fall
+cut by about half in all 10 (G2 10 of 10). Closest: STOXX 600 (fails G4 only, p 0.015; the only market with
+the earnings key) and Nasdaq 100 (fails G1 only, first half 0.449 vs 0.454). Most markets lose to buy and hold
+after about 2005. No change to the US product; no market gets a gauge. See `RESULTS_markets.md`.
