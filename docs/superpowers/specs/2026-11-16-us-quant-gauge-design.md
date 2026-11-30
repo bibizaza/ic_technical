@@ -1062,3 +1062,11 @@ a rule. Inputs were inspected only for data errors (dates, gaps, big moves, EPS 
 
 **One run.** No change of markets, inputs, proxies, windows or gates after the run. Code
 `research/us_gauge/run_markets.py` (needs `--one-run`), results `research/us_gauge/RESULTS_markets.md`.
+
+**12 pre-run notes (2026-11-30, before any return of a market was computed).**
+1. Look-ahead: US VIX closes after Europe and Tokyo. So for Europe before 1999 and for Japan, F uses the
+   last VIX close strictly before the local day. VSTOXX and same-hours US inputs are used on the same day.
+2. STOXX 600 earnings key: FY1 and FY2 are both used from 2005-04-05 only (a roll cannot be found
+   without FY2), so REV_z exists from about 2008, as written above.
+3. The generic code (`run_markets.gauge_desired`) gives exactly `run_t.product()` on US inputs
+   (`python -m research.us_gauge.run_markets --check`).
