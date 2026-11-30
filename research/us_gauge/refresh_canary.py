@@ -1,4 +1,4 @@
-"""Refresh the warning-light data (spec 11e): AGG and EEM total return, EODHD adjusted close.
+"""Refresh the EODHD inputs (spec 11e + KAIROS daily): AGG, EEM (warning light) and BIL (cash) total return, adjusted close.
 
 Adjusted closes change back in time at each dividend, so the full history is fetched again each time.
 Usage: python -m research.us_gauge.refresh_canary
@@ -10,7 +10,7 @@ from datetime import date
 import pandas as pd
 from research.us_gauge.data import STORE
 
-SYMBOLS = {'AGG.US': 'AGG.US_TR', 'EEM.US': 'EEM.US_TR'}
+SYMBOLS = {'AGG.US': 'AGG.US_TR', 'EEM.US': 'EEM.US_TR', 'BIL.US': 'BIL.US_TR'}   # BIL = cash leg (KAIROS daily)
 
 
 def main():

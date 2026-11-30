@@ -20,8 +20,17 @@ from research.us_gauge.run_b import breadth, deemer_ratio, thrust_days, thrust_e
 from research.us_gauge.trading import net_returns
 from research.us_gauge.stress_periods import stats
 from research.us_gauge.combo_f import WINDOWS
+from research.us_gauge.gauge import dmas_on
 
 ROOT = Path(__file__).resolve().parents[2]
+DMAS_CACHE = ROOT / 'research/us_gauge/out/dmas_daily_1955.csv'
+
+
+def dmas_daily(px: pd.Series) -> pd.Series:
+    """Daily DMAS: the stored file, plus the price days after its last day computed the same way (dmas_on)."""
+    dm = pd.read_csv(DMAS_CACHE, index_col=0, parse_dates=True).iloc[:, 0]
+    new = px.index[px.index > dm.index[-1]]
+    return pd.concat([dm, dmas_on(px, new)]) if len(new) else dm
 
 
 def layer(index, ep, live):
@@ -90,7 +99,8 @@ def canary(agg: pd.Series, eem: pd.Series, asof: pd.Timestamp) -> dict:
                 canary_asof=str(min(a.index[-1], e.index[-1]).date()))
 
 
-def main():
+def main(json_path: Path = ROOT / 'mockups/core_slide_data.json', research: bool = True) -> dict:
+    """research=False (KAIROS daily run): write only json_path, not the research tables."""
     with read_only_external():
         inputs = load_inputs()
         agg, eem = load('AGG.US_TR', refresh=False), load('EEM.US_TR', refresh=False)
@@ -106,7 +116,7 @@ def main():
     # ---- product keys: read every trading day; the month lock stays (first day of the month sets the state,
     #      mid-month exit only if DMAS < 30). Without the lock the Sharpe falls to 0.53 (info row). ----
     days = idx[idx >= '1993-04-01']
-    dm = pd.read_csv(ROOT / 'research/us_gauge/out/dmas_daily_1955.csv', index_col=0, parse_dates=True).iloc[:, 0].reindex(days)
+    dm = dmas_daily(inputs.px).reindex(days)
     rz = rev_zscore(revisions(inputs.fy1, inputs.fy2, detect_rolls(inputs.fy1, inputs.fy2), window=63)).reindex(days)
     cash_d = (dm < 45) & (rz < 0)
     s1 = states(days, cash_d, dm < 30, dm, None)
@@ -154,7 +164,8 @@ def main():
             nd = len(x.loc[a:b])
             rows.append(dict(window=name, step=k, total=t_, cagr=(1 + t_) ** (252 / nd) - 1 if nd > 250 else np.nan, sharpe=s_, maxdd=d_))
     bu = pd.DataFrame(rows)
-    bu.to_csv(ROOT / 'research/us_gauge/out/core_buildup.csv', index=False)
+    if research:
+        bu.to_csv(ROOT / 'research/us_gauge/out/core_buildup.csv', index=False)
     L = ['# The core, built step by step (single source of truth)', '',
          f'Every number on the slide comes from row 6 (the CORE). Rows marked info are other timing rules, for comparison only. Period {r.index[0].date()} → {r.index[-1].date()}. '
          'Signals at the close of day t, trade at the close of day t+1, earn from day t+2. '
@@ -166,7 +177,8 @@ def main():
         L += [f'## {title}', '', '| Period | ' + ' | '.join(steps) + ' |', '|---|' + '---:|' * len(steps)]
         L += [f'| {w_} | ' + ' | '.join('' if pd.isna(v_) else fmt.format(v_) for v_ in row) + ' |' for w_, row in piv.iterrows()]
         L.append('')
-    (ROOT / 'research/us_gauge/RESULTS_core.md').write_text('\n'.join(L))
+    if research:
+        (ROOT / 'research/us_gauge/RESULTS_core.md').write_text('\n'.join(L))
     per = []
     for name, a, b in wins:
         tc, sc, dc = stats(rets[CORE].loc[a:b], cash)
@@ -191,10 +203,17 @@ def main():
                  f_on=bool(wf.iloc[-1] > 0), s_on=bool(ws.iloc[-1] > 0), b_on=bool(wb.iloc[-1] > 0),
                  **canary(agg, eem, last)),
         periods=per, full_label=full_lab)
-    (ROOT / 'mockups/core_slide_data.json').write_text(json.dumps(out))
+    yr = r.index[r.index.year == last.year]                # KAIROS email: this year, core vs S&P (with dividends)
+    if len(yr):
+        mc, sc = (1 + rets[CORE].loc[yr]).cumprod(), (1 + bh.loc[yr]).cumprod()
+        out['perf'] = dict(since=str(yr[0].date()), ytd_model=float(mc.iloc[-1] - 1), ytd_spx=float(sc.iloc[-1] - 1),
+                           dd_model=float((mc / mc.cummax().clip(lower=1) - 1).min()),
+                           dd_spx=float((sc / sc.cummax().clip(lower=1) - 1).min()))
+    Path(json_path).write_text(json.dumps(out))
     print(json.dumps(out['now'], indent=1), out['asof'], out['breadth_asof'])
     for p in per:
         print(f"{p['window']:42s} core {p['core_total']:+7.1%} {p['core_sharpe']:5.2f} {p['core_dd']:6.1%} | BH {p['bh_total']:+7.1%} {p['bh_sharpe']:5.2f} {p['bh_dd']:6.1%}")
+    return out
 
 
 if __name__ == '__main__':

@@ -6,6 +6,18 @@ import pandas as pd
 
 STORE = Path('/Users/larazanella/Library/CloudStorage/Dropbox/Tools_In_Construction/data/market_store')
 
+# KAIROS daily run (design 2026-11-30): new days from the HTEI master file, joined in memory after the
+# stored history. Empty for research runs, so research results do not change.
+LIVE_TAIL: dict[str, pd.Series] = {}
+
+
+def join_tail(stored: pd.Series, tail: pd.Series) -> pd.Series:
+    """Stored history, then the tail values dated after its last day. Stored values always win."""
+    stored, tail = stored.sort_index(), tail.dropna().sort_index()
+    if stored.empty:
+        return tail
+    return pd.concat([stored, tail[tail.index > stored.index[-1]]])
+
 
 def load(name: str, refresh=False) -> pd.Series:
     """Defer the optional store import so synthetic tests work without Dropbox."""
@@ -19,7 +31,8 @@ def load(name: str, refresh=False) -> pd.Series:
         from market_store import load as store_load
     finally:
         sys.dont_write_bytecode = previous
-    return store_load(name, refresh=False)
+    s = store_load(name, refresh=False)
+    return join_tail(s, LIVE_TAIL[name]) if name in LIVE_TAIL else s
 
 
 def cash_daily(dtb3: pd.Series, bil: pd.Series, index: pd.DatetimeIndex) -> pd.Series:

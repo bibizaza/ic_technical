@@ -84,11 +84,12 @@ def build_email(D: dict, perf: dict | None = None, data_dates: dict | None = Non
         state, color, line = 'HOLD', GREEN, f'No trade on {_d(trade_day)}.'
     after = new['to'] if new and not problems else held
 
+    big = ('—' if problems else _pct(after))
+    split = ('' if problems else f'<span style="font-size:16px;font-weight:600;color:{SUB}">S&amp;P 500</span>'
+             f'<span style="font-size:16px;color:{MUTED}"> · {_pct(1 - after)} ETF on T-Bills</span>')
     hero = (f'<tr><td style="padding:20px 24px 8px">'
             f'<div>{_pill(state, color)}</div>'
-            f'<div style="font-size:40px;font-weight:800;color:{INK};line-height:1.1;margin-top:8px">{_pct(after)} '
-            f'<span style="font-size:16px;font-weight:600;color:{SUB}">S&amp;P 500</span>'
-            f'<span style="font-size:16px;color:{MUTED}"> · {_pct(1 - after)} ETF on T-Bills</span></div>'
+            f'<div style="font-size:40px;font-weight:800;color:{INK};line-height:1.1;margin-top:8px">{big} {split}</div>'
             f'<div style="font-size:14px;color:{SUB};margin-top:6px">{line}</div></td></tr>')
 
     if problems:
@@ -144,7 +145,7 @@ def build_email(D: dict, perf: dict | None = None, data_dates: dict | None = Non
             cell = lambda v: f'<td style="padding:6px 0;text-align:right;font-size:14px;font-weight:700;color:{INK}">{v}</td>'
             perf_t = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">'
                       f'<tr><td></td><td style="text-align:right;font-size:11px;color:{MUTED}">KAIROS</td><td style="text-align:right;font-size:11px;color:{MUTED}">S&amp;P 500</td></tr>'
-                      f'<tr><td style="font-size:13px;color:{SUB}">Return since {perf["since"]}</td>{cell(_pct(perf["ytd_model"], True))}{cell(_pct(perf["ytd_spx"], True))}</tr>'
+                      f'<tr><td style="font-size:13px;color:{SUB}">Return since {(lambda x: f'{x.day} {x.strftime("%b")}')(date.fromisoformat(perf["since"])) if perf["since"][:1].isdigit() else perf["since"]}</td>{cell(_pct(perf["ytd_model"], True))}{cell(_pct(perf["ytd_spx"], True))}</tr>'
                       f'<tr><td style="font-size:13px;color:{SUB}">Worst fall</td>{cell(_pct(perf["dd_model"], True))}{cell(_pct(perf["dd_spx"], True))}</tr></table>')
             last3 = ''.join(f'<div style="font-size:12px;color:{SUB}">{_d(t["trade"]) if t["trade"][0].isdigit() else "next day"}: '
                             f'{_pct(t["frm"])} → {_pct(t["to"])}</div>' for t in T[-3:])

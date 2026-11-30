@@ -56,3 +56,10 @@ No rule, threshold or layer of the gauge (spec 11e lock). No other project reads
 ## Left to the builder
 
 File layout inside `daily.py`, the HTML of the email, log paths.
+
+## Built (2026-11-30)
+
+- PC: `tactical_equity_spx` PR #7 (branch `feat/kairos-bbg-columns`). Live updater deployed to Dropbox (version `kairos-2026-11-30`); 4 empty columns added to `master_data.csv`. Backups: `master_data.bak_kairos_20261130_1455.csv`, `update_master.py.bak_kairos_20261130_1455`. The HTEI cut in `run_daily_pc.py` is live only after the PC runs `git pull`.
+- Mac: `research/us_gauge/daily.py`, launchd `~/Library/LaunchAgents/ch.herculis.kairos.daily.plist` (Tue–Sat 07:30), log `~/Library/Logs/kairos_daily.log`, outputs `Tools_In_Construction/kairos/daily/`. Mail settings `~/.config/kairos/mail.env`; password from the Keychain item `quasar-gmail-app`.
+- Research runs are unchanged: `data.LIVE_TAIL` is empty unless `daily.py` fills it; `core_slide_data.main()` gives the same files as before plus a `perf` field.
+- First check on the first real run: the PC's `SPX_BEST_EPS_1FY/2FY` must match the stored hand export on 2026-11-17..20 (limit 0.5%), else the email says NO SIGNAL.

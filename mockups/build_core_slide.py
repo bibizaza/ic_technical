@@ -51,8 +51,8 @@ def wednesday_after(d: date) -> date:
     return d + timedelta(days=(2 - d.weekday()) % 7 or 7)
 
 
-def main():
-    D = json.loads((HERE / 'core_slide_data.json').read_text())
+def main(json_path=None, out_html=None):
+    D = json.loads(Path(json_path or HERE / 'core_slide_data.json').read_text())
     n = D['now']
     trend_in, earn_in = n['dmas'] >= 45, n['rev_z'] >= 0
     held, want = n['weight'], n['desired']
@@ -134,8 +134,9 @@ def main():
                      HELDW=f'{held * 100:.0f}', HOLDBAR=holdbar(held, want), WHY=why, CASHW=f'{1 - held:.0%}', TRIG=trig,
                      GAUGES=gauges, RE=st, RER=rer, ASOF=asof, DATA=data).items():
         html = html.replace('{{' + k + '}}', v)
-    (HERE / 'us_gauge_slide.html').write_text(html)
-    print('written', HERE / 'us_gauge_slide.html', '|', verb, f'{held:.0%}', '| target', f'{want:.0%}')
+    out_html = Path(out_html or HERE / 'us_gauge_slide.html')
+    out_html.write_text(html)
+    print('written', out_html, '|', verb, f'{held:.0%}', '| target', f'{want:.0%}')
 
 
 if __name__ == '__main__':
