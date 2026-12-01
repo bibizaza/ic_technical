@@ -10,6 +10,7 @@ Usage (repo root):  PYTHONPATH=. python -m research.us_gauge.daily [--no-wait] [
 import argparse
 import csv
 import os
+import re
 import smtplib
 import ssl
 import subprocess
@@ -20,11 +21,15 @@ from datetime import datetime
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formatdate, make_msgid
+from html import unescape
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from research.us_gauge import data as DATA
+from research.us_gauge.revisions import detect_rolls
 from research.us_gauge.kairos_email import build_email
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +48,11 @@ TAIL = {'BBG_SPX': 'SPX Index', 'FRED_VIXCLS': 'VIX Index',
 TOL = {'BBG_SPX': .001, 'FRED_VIXCLS': .01, 'BBG_SPX_EPS_FY1': .005, 'BBG_SPX_EPS_FY2': .005,
        'BBG_NYSE_ADV': .01, 'BBG_NYSE_DEC': .01}
 MAX_GAP_BDAYS = 3
+# EPS: the PC's BEST_EPS 1FY sits ~2.2% below the hand export (FY2 matches to 0.1%) while daily changes agree
+# (first real run, 2026-12-01). So EPS is joined by ratio on the last common day (chain-linking), and checked on
+# changes, not levels. A fiscal-year roll after the stored history stops the signal until the user re-downloads.
+RATIO_JOIN = ('BBG_SPX_EPS_FY1', 'BBG_SPX_EPS_FY2')
+MAX_CHANGE_GAP = .003
 
 
 def expected_day(now: pd.Timestamp | None = None) -> pd.Timestamp:
@@ -66,12 +76,30 @@ def day_status(master: pd.DataFrame, day: pd.Timestamp) -> str:
     return 'ok' if row[list(TAIL.values())].notna().all() else 'wait'
 
 
+def ratio_join(stored: pd.Series, tail: pd.Series) -> tuple[pd.Series, float]:
+    """Scale the tail so it equals the stored value on their last common day. NaN ratio if no common day."""
+    stored, tail = stored.dropna().sort_index(), tail.dropna().sort_index()
+    common = stored.index.intersection(tail.index)
+    if not len(common):
+        return tail, float('nan')
+    k = float(stored.loc[common[-1]] / tail.loc[common[-1]])
+    return tail * k, k
+
+
 def check_join(name: str, stored: pd.Series, tail: pd.Series, n: int = 20) -> list[str]:
     """Problems when the PC values disagree with the stored ones, or leave a gap after the stored history."""
     stored, tail = stored.dropna().sort_index(), tail.dropna().sort_index()
     out = []
     common = stored.index.intersection(tail.index)[-n:]
-    if len(common):
+    if name in RATIO_JOIN:
+        if not len(common):
+            out.append(f'{TAIL[name]}: no day in common with the stored history, so it cannot be joined.')
+        else:
+            gap = (np.log(tail.loc[common] / tail.loc[common[0]]) - np.log(stored.loc[common] / stored.loc[common[0]])).abs().max()
+            if gap > MAX_CHANGE_GAP:
+                out.append(f'{TAIL[name]}: the PC changes differ from the stored ones by {gap:.2%} over '
+                           f'{common[0].date()}–{common[-1].date()} (limit {MAX_CHANGE_GAP:.1%}).')
+    elif len(common):
         rel = ((tail.loc[common] - stored.loc[common]).abs() / stored.loc[common].abs()).max()
         if rel > TOL[name]:
             d = (tail.loc[common] - stored.loc[common]).abs().idxmax()
@@ -96,7 +124,16 @@ def load_tails(master: pd.DataFrame) -> tuple[dict, list[str]]:
         stored_end[name] = stored.dropna().index[-1]
         tail = pd.to_numeric(master[col], errors='coerce')
         problems += check_join(name, stored, tail)
+        if name in RATIO_JOIN:
+            tail, _ = ratio_join(stored, tail)
         DATA.LIVE_TAIL[name] = tail
+    fy1, fy2 = DATA.load('BBG_SPX_EPS_FY1', refresh=False), DATA.load('BBG_SPX_EPS_FY2', refresh=False)
+    both = fy1.dropna().index.intersection(fy2.dropna().index)
+    fy1, fy2 = fy1.loc[both], fy2.loc[both]
+    new_rolls = [d for d in detect_rolls(fy1, fy2) if d > min(stored_end['BBG_SPX_EPS_FY1'], stored_end['BBG_SPX_EPS_FY2'])]
+    if new_rolls:
+        problems.append(f'S&P earnings: fiscal-year change on {new_rolls[0].date()}. Download SPX BEst EPS FY1/FY2 '
+                        'from Bloomberg again (bloomberg_manual) so the join can be checked.')
     return stored_end, problems
 
 
@@ -120,11 +157,23 @@ def mail_settings() -> tuple[str, list[str], str]:
     return env['KAIROS_MAIL_FROM'].strip(), [t.strip() for t in env['KAIROS_MAIL_TO'].split(',') if t.strip()], pw
 
 
+def html_to_text(html: str) -> str:
+    t = re.sub(r'(?i)<br\s*/?>|</(div|tr|p|h\d)>', '\n', html)
+    t = unescape(re.sub(r'<[^>]+>', ' ', t))
+    lines = [re.sub(r'[ \t]+', ' ', l).strip() for l in t.splitlines()]
+    return '\n'.join(l for l in lines if l)
+
+
 def send(subject: str, html: str, png: Path | None) -> None:
     frm, to, pw = mail_settings()
     msg = MIMEMultipart('mixed')
     msg['Subject'], msg['From'], msg['To'] = subject, frm, ', '.join(to)
-    msg.attach(MIMEText(html, 'html', 'utf-8'))
+    msg['Date'] = formatdate(localtime=True)
+    msg['Message-ID'] = make_msgid(domain=frm.split('@')[-1])
+    body = MIMEMultipart('alternative')                    # plain text + HTML: fewer spam flags
+    body.attach(MIMEText(html_to_text(html), 'plain', 'utf-8'))
+    body.attach(MIMEText(html, 'html', 'utf-8'))
+    msg.attach(body)
     if png and png.exists():
         img = MIMEImage(png.read_bytes(), 'png')
         img.add_header('Content-Disposition', 'attachment', filename=png.name)

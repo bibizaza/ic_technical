@@ -42,10 +42,10 @@ def test_join_tail_keeps_stored_values():
 def test_check_join_flags_mismatch_and_gap():
     i = pd.bdate_range('2026-11-02', periods=20)
     stored = pd.Series(360., index=i[:10])
-    assert daily.check_join('BBG_SPX_EPS_FY1', stored, pd.Series(360.5, index=i[8:])) == []        # 0.14% < 0.5%
-    bad = daily.check_join('BBG_SPX_EPS_FY1', stored, pd.Series(370., index=i[8:]))
+    assert daily.check_join('BBG_SPX', stored, pd.Series(360.2, index=i[8:])) == []                # 0.06% < 0.1%
+    bad = daily.check_join('BBG_SPX', stored, pd.Series(370., index=i[8:]))
     assert len(bad) == 1 and 'differs' in bad[0]
-    gap = daily.check_join('BBG_SPX_EPS_FY1', stored, pd.Series(360., index=i[15:]))
+    gap = daily.check_join('BBG_SPX', stored, pd.Series(360., index=i[15:]))
     assert len(gap) == 1 and 'gap' in gap[0]
 
 
@@ -58,3 +58,28 @@ def test_no_signal_email_has_no_weight():
     subject, html = build_email(D, problems=['EPS missing'])
     assert subject == 'KAIROS US Mon 30 Nov: NO SIGNAL'
     assert 'nan' not in html and 'EPS missing' in html
+
+
+def test_ratio_join_continues_the_stored_level():
+    i = pd.bdate_range('2026-11-16', periods=8)
+    stored = pd.Series([363.4, 363.3, 363.3, 363.34], index=i[:4])
+    tail = pd.Series([355.25, 355.16, 355.16, 355.39, 355.25, 355.48, 355.39, 355.40], index=i)
+    adj, k = daily.ratio_join(stored, tail)
+    assert abs(adj.loc[i[3]] - 363.34) < 1e-9
+    out = data.join_tail(stored, adj)
+    assert abs(out.pct_change().iloc[4] - (355.25 / 355.39 - 1)) < 1e-12     # no jump at the join
+
+
+def test_eps_is_checked_on_changes_not_levels():
+    i = pd.bdate_range('2026-11-16', periods=6)
+    stored = pd.Series([363.4, 363.3, 363.3, 363.34], index=i[:4])
+    assert daily.check_join('BBG_SPX_EPS_FY1', stored, stored * .977) == []          # 2.3% lower level, same changes
+    moved = stored * .977
+    moved.iloc[-1] *= 1.01
+    assert 'changes differ' in daily.check_join('BBG_SPX_EPS_FY1', stored, moved)[0]
+    assert 'no day in common' in daily.check_join('BBG_SPX_EPS_FY1', stored, pd.Series(1., index=i[4:]))[0]
+
+
+def test_plain_text_copy():
+    t = daily.html_to_text('<div>HOLD</div><div>50% <b>S&amp;P</b></div>')
+    assert t.splitlines() == ['HOLD', '50% S&P']
