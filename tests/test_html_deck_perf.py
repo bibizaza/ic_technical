@@ -63,7 +63,7 @@ def test_equities_match_pptx_table(excel, data):
     names = {t: c["name"] for t, c in eq.FX_IMPACT_EUR_CONFIG.items()}
     ref = eq._build_returns_table(eq._load_price_data(excel[0], list(names)), names)
     for r in _cls(data, "eq")["rows"]:
-        for h in P.HORIZONS:
+        for h in P.BASE:
             assert r["r"][h] == pytest.approx(ref.loc[r["ticker"], h], abs=1e-3)
 
 
@@ -108,3 +108,16 @@ def test_json_safe(data):
     s = json.dumps(data)
     assert "NaN" not in s and "Infinity" not in s
     assert P._num(float("nan")) is None and P._num(math.inf) is None
+
+
+def test_mtd_and_long_horizons(excel, data):
+    df = excel[1]
+    spx = next(r for r in _cls(data, "eq")["rows"] if r["ticker"] == "SPX Index")["r"]
+    base = df.loc[df.index <= "2026-10-31", "SPX Index"].iloc[-1]
+    assert spx["MTD"] == pytest.approx((df["SPX Index"].iloc[-1] / base - 1) * 100, abs=1e-3)
+    assert spx["3Y"] is None and spx["5Y"] is None  # the test data starts in 2025
+    assert list(spx) and set(P.HORIZONS) == set(spx)
+    t = "USGG10YR Index"
+    us10 = next(r for r in _cls(data, "rt")["rows"] if r["ticker"] == t)["r"]
+    b = df.loc[df.index <= "2026-10-31", t].iloc[-1]
+    assert us10["MTD"] == pytest.approx((df[t].iloc[-1] - b) * 100, abs=1e-3)  # bp

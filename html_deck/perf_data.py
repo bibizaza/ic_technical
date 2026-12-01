@@ -16,8 +16,32 @@ import pandas as pd
 
 from utils import adjust_prices_for_mode
 
-HORIZONS = ["1W", "1M", "3M", "6M", "12M", "YTD"]
+BASE = ["1W", "1M", "3M", "6M", "12M", "YTD"]          # from the pptx helpers
+HORIZONS = ["1W", "MTD", "1M", "3M", "6M", "YTD", "12M", "3Y", "5Y"]
 DAYS = {"1W": 7, "1M": 30, "3M": 90, "6M": 180, "12M": 365}
+
+
+def extras(df: pd.DataFrame, ticker: str, bp: bool = False) -> dict:
+    """MTD, 3Y and 5Y (not in the pptx). Same rules as the pptx 12M and YTD:
+    current = last valid price; base = last valid price on or before the start.
+    MTD base = last price of the previous month. 3Y / 5Y are cumulative, not
+    annualised. None when the history is too short. bp=True: yield change in bp."""
+    out = {"MTD": None, "3Y": None, "5Y": None}
+    if ticker not in df.columns:
+        return out
+    v = df.loc[df[ticker].notna(), ["Date", ticker]]
+    if v.empty:
+        return out
+    cur, today = v[ticker].iloc[-1], df["Date"].max()
+    starts = {"MTD": pd.Timestamp(year=today.year, month=today.month, day=1) - pd.Timedelta(days=1),
+              "3Y": today - pd.DateOffset(years=3), "5Y": today - pd.DateOffset(years=5)}
+    for k, d in starts.items():
+        past = v.loc[v["Date"] <= d, ticker]
+        if past.empty or (not bp and past.iloc[-1] == 0):
+            continue
+        b = past.iloc[-1]
+        out[k] = _num((cur - b) * 100.0 if bp else (cur - b) / b * 100.0)
+    return out
 
 
 def _num(x) -> Optional[float]:
@@ -63,11 +87,12 @@ def ytd_paths(df: pd.DataFrame, tickers: Dict[str, str], mode: str = "pct") -> d
     return {"dates": dates, "series": series}
 
 
-def _table_rows(perf: pd.DataFrame, meta: Dict[str, dict], df: pd.DataFrame) -> List[dict]:
+def _table_rows(perf: pd.DataFrame, meta: Dict[str, dict], df: pd.DataFrame, bp: bool = False) -> List[dict]:
     """perf = a module's _build_returns_table output (index = ticker)."""
     rows = []
     for t, m in meta.items():
-        r = {h: (_num(perf.loc[t, h]) if t in perf.index else None) for h in HORIZONS}
+        r = {h: (_num(perf.loc[t, h]) if t in perf.index else None) for h in BASE}
+        r.update(extras(df, t, bp))
         rows.append({"ticker": t, "level": _last(df, t), "r": r, **m})
     return rows
 
@@ -104,7 +129,7 @@ def equities(excel_path: str, price_mode: str) -> dict:
             else:
                 conv[t] = float("nan")
         cperf = eq._build_returns_table(conv, names)
-        ccy_view[base] = {t: {h: _num(cperf.loc[t, h]) for h in HORIZONS} for t in conf}
+        ccy_view[base] = {t: {**{h: _num(cperf.loc[t, h]) for h in BASE}, **extras(conv, t)} for t in conf}
         ccy_paths[base] = ytd_paths(conv, {t: names[t] for t in eq.EQUITY_YTD_CONFIG if t in names})
 
     paths = ytd_paths(df, {t: names[t] for t in eq.EQUITY_YTD_CONFIG if t in names})
@@ -166,7 +191,7 @@ def rates(excel_path: str, price_mode: str) -> dict:
     perf = m._build_returns_table(df, names)  # basis points
     ten_y = {t: names[t] for t in names if meta[t]["tenor"] == "10Y"}
     return {"key": "rt", "title": "Rates", "unit": "bp", "sort": False, "invert": True,
-            "rows": _table_rows(perf, meta, df), "paths": ytd_paths(df, names, mode="bp"),
+            "rows": _table_rows(perf, meta, df, bp=True), "paths": ytd_paths(df, names, mode="bp"),
             "path_default": list(ten_y.values()), "asof": _d(used),
             "note": "Change in government bond yield, in basis points (1 bp = 0.01%). Yields up = bond prices down, so up is red."}
 
@@ -182,7 +207,7 @@ def credit(excel_path: str, price_mode: str) -> dict:
     ytd_start = pd.Timestamp(year=today.year, month=1, day=1)
     rows = []
     for t, c in cfg.items():
-        r = {h: None for h in HORIZONS}
+        r = {h: None for h in BASE}
         if t in df.columns:
             r["1W"] = _num(m._compute_weekly_return(df, t) * 100)
             for h in ("1M", "3M", "6M", "12M"):
@@ -191,6 +216,7 @@ def credit(excel_path: str, price_mode: str) -> dict:
             s = v.loc[v["Date"] <= ytd_start, t]
             if len(s) and s.iloc[-1] and not v.empty:
                 r["YTD"] = _num((v[t].iloc[-1] - s.iloc[-1]) / s.iloc[-1] * 100)
+        r.update(extras(df, t))
         rows.append({"ticker": t, "name": c["name"], "icon": c["flag"],
                      "group": "Investment grade" if c["credit"] == "IG" else "High yield",
                      "level": _last(df, t), "r": r})
@@ -219,6 +245,7 @@ def commodities(excel_path: str, price_mode: str) -> dict:
         s = ys[t].dropna() if t in ys.columns else pd.Series(dtype=float)
         # same YTD rule as the commodity historical slide: first price of the year
         r["YTD"] = _num((s.iloc[-1] / s.iloc[0] - 1) * 100) if len(ys) >= 2 and len(s) else None
+        r.update(extras(df, t))
         rows.append({"ticker": t, "level": _last(df, t), "r": r, **mt})
     return {"key": "co", "title": "Commodities", "unit": "%", "sort": False, "rows": rows,
             "paths": ytd_paths(df, names),

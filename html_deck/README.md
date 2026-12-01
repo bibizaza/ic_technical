@@ -17,19 +17,20 @@ the same files the pptx uses. No Bloomberg call.
 
 ## What is in it
 
-Each asset class has two pages. One page, one message, one order:
+Each asset class has three pages. One page, one message:
 
 1. **This week**: one ranking, best at the top (rates: biggest fall in yield at the top).
-   No table and no switches.
-2. **Year to date**: the YTD ranking next to the year-so-far lines. The dot next to a name
+2. **All periods**: one table with 1W, MTD, 1M, 3M, 6M, YTD, 1Y and a last column you
+   switch between 3Y and 5Y (total, not per year). Click a column name to rank by it
+   (default YTD). Groups (rates by country, credit IG/HY, commodity types) stay together.
+3. **Year to date**: the YTD ranking next to the year-so-far lines. The dot next to a name
    is the colour of its line; point at a name to light up its line.
 
-The table with all periods (1W to YTD) is in the PDF appendix, and opens in the HTML
-when you click a name.
+Click any name for its detail panel.
 
-| Asset class | Replaces in the pptx | Switches (YTD page) |
+| Asset class | Replaces in the pptx | Switches |
 |---|---|---|
-| Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | currency Local / EUR / CHF |
+| Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | currency Local / EUR / CHF (pages 2 and 3) |
 | Currencies | weekly, historical | |
 | Crypto | weekly, historical, YTD evolution | lines Main / All |
 | Rates | weekly, historical | maturity 2Y / 10Y / 30Y for the lines |
@@ -39,8 +40,12 @@ when you click a name.
 Click any name or bar: a side panel shows all periods and that name's year so far.
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
-The PDF prints the 12 pages as they open (local currency), then the appendix: one
-all-periods table per asset class and the equity returns in EUR and CHF.
+The PDF prints the 18 pages as they open (local currency; the table shows both 3Y and
+5Y), then one appendix page with the equity returns in EUR and CHF.
+
+MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
+(`extras()` in `perf_data.py`). Names with a short history (Gold, Silver, Swiss rates,
+some coins) show "–" for 3Y or 5Y.
 
 ## Numbers
 
