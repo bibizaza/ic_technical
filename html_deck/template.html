@@ -188,7 +188,7 @@ const CL=D.classes;
 
 /* ---------- one slide for each asset class ---------- */
 /* ---------- the all-periods table (slide 2) ---------- */
-const FIX=['1W','MTD','1M','3M','6M','YTD','12M'],OPT=['3Y','5Y'];
+const FIX=['YTD','1W','MTD','1M','3M','6M','12M'],OPT=['3Y','5Y'];
 const LAB=h=>h==='12M'?'1Y':h;
 function tableHTML(c,o={}){
  const ccy=o.ccy||'Local',ccyOn=ccy!=='Local',sort=o.sort,x=o.x||'5Y';
@@ -310,11 +310,11 @@ CL.forEach(c=>{
 
 /* ---------- detail drawer for one name ---------- */
 function rowHTML(c,i){const r=c.rows[i];
- const ccyRows=c.ccy?['EUR','CHF'].map(k=>`<tr><td>In ${k}</td>${H.map(h=>`<td>${fv(c.ccy[k][r.ticker][h],c.unit)}</td>`).join('')}</tr>`).join(''):'';
+ const ccyRows=c.ccy?['EUR','CHF'].map(k=>`<tr><td>In ${k}</td>${[...FIX,...OPT].map(h=>`<td>${fv(c.ccy[k][r.ticker][h],c.unit)}</td>`).join('')}</tr>`).join(''):'';
  return `<div class="dt"><span class="tag">${c.title}</span><h3>${icon(r.icon)}${r.name}</h3>
  <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p>
- <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${H.map(h=>`<th>${LAB(h)}</th>`).join('')}</tr>
- <tr><td>${c.ccy?'Local':''}</td>${H.map(h=>`<td style="color:${col(c,r.r[h])}"><b>${fv(r.r[h],c.unit)}</b></td>`).join('')}</tr>${ccyRows}</table>
+ <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${[...FIX,...OPT].map(h=>`<th>${LAB(h)}</th>`).join('')}</tr>
+ <tr><td>${c.ccy?'Local':''}</td>${[...FIX,...OPT].map(h=>`<td style="color:${col(c,r.r[h])}"><b>${fv(r.r[h],c.unit)}</b></td>`).join('')}</tr>${ccyRows}</table>
  <h5>The year so far</h5><div class="mini"><canvas id="dmini"></canvas></div></div>`}
 let dmini=null;
 function openRow(k,i){const c=CL.find(x=>x.key===k),r=c.rows[i];$('#dbody').innerHTML=rowHTML(c,i);document.body.classList.add('open');

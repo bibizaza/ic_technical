@@ -20,7 +20,7 @@ the same files the pptx uses. No Bloomberg call.
 Each asset class has three pages. One page, one message:
 
 1. **This week**: one ranking, best at the top (rates: biggest fall in yield at the top).
-2. **All periods**: one table with 1W, MTD, 1M, 3M, 6M, YTD, 1Y and a last column you
+2. **All periods**: one table with YTD first, then 1W, MTD, 1M, 3M, 6M, 1Y and a last column you
    switch between 3Y and 5Y (total, not per year). Click a column name to rank by it
    (default YTD). Groups (rates by country, credit IG/HY, commodity types) stay together.
 3. **Year to date**: the YTD ranking next to the year-so-far lines. The dot next to a name
