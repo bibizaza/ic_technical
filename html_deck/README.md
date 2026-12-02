@@ -31,9 +31,9 @@ One page, one message:
    (default YTD; rates: pptx order). Groups (rates by country, credit IG/HY, commodity types) stay together.
    Equities have a Local / In EUR / In CHF switch here (the pptx FX impact view).
 
-On the week page, a click on the bars (or on empty space in the card) opens the chart as a
-full-page pop-up. A click on a name opens its detail panel. "Enlarge" opens any card.
-Esc or a click outside closes the pop-up. The detail panel also shows that name's year so far.
+Click any name (or its bar) for its detail panel: a large centred panel with the last level,
+every period (Local, and In EUR / In CHF for equities) and a big chart of the year so far.
+Esc or a click outside closes it. To see a slide bigger, use full screen (F).
 
 | Asset class | Replaces in the pptx | Switches |
 |---|---|---|

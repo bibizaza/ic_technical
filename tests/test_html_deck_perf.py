@@ -168,10 +168,11 @@ def test_stale_price_is_flagged():
     assert P.stale_since(df, "B") is None
 
 
-def test_two_pages_per_class_and_week_chart_enlarges():
-    """Only This week + All periods (like the PDF); a click on the week chart opens the pop-up."""
+def test_two_pages_per_class_no_popup():
+    """Only This week + All periods (like the PDF). No Enlarge pop-up: full screen (F) is used instead."""
     from html_deck.build import HERE
     t = (HERE / "template.html").read_text()
     assert "· Year to date" not in t and "'y_'+c.key" not in t
     assert "· This week" in t and "· All periods" in t
-    assert "card wk" in t and "function rowClick" in t
+    assert "Enlarge" not in t and "openLB" not in t and "enlarge" not in t
+    assert "function openRow" in t   # a click on a name still opens the detail panel
