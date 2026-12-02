@@ -121,3 +121,12 @@ def test_mtd_and_long_horizons(excel, data):
     us10 = next(r for r in _cls(data, "rt")["rows"] if r["ticker"] == t)["r"]
     b = df.loc[df.index <= "2026-10-31", t].iloc[-1]
     assert us10["MTD"] == pytest.approx((df[t].iloc[-1] - b) * 100, abs=1e-3)  # bp
+
+
+def test_default_date_skips_today(tmp_path):
+    from datetime import date
+    from html_deck.build import default_asof
+    csv = tmp_path / "master_prices.csv"
+    csv.write_text("DATES;SPX Index\n;#price\n30/11/2026;1\n01/12/2026;2\n02/12/2026;\n")
+    assert default_asof(csv, today=date(2026, 12, 2)) == date(2026, 12, 1)   # partial day skipped
+    assert default_asof(csv, today=date(2026, 12, 3)) == date(2026, 12, 2)   # yesterday is kept

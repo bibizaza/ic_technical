@@ -6,7 +6,7 @@ from the same HTML. The PowerPoint pipeline is not changed.
 ## Run
 
 ```bash
-conda run -n ptf_opt python -m html_deck.build                  # last date in master_prices.csv
+conda run -n ptf_opt python -m html_deck.build                  # last date before today
 conda run -n ptf_opt python -m html_deck.build --date 2026-11-25
 conda run -n ptf_opt python -m html_deck.build --no-pdf
 ```

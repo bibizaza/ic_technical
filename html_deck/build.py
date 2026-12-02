@@ -1,6 +1,6 @@
 """Build the HTML Technical Update (performance part) and its PDF.
 
-    conda run -n ptf_opt python -m html_deck.build                 # latest date in master_prices.csv
+    conda run -n ptf_opt python -m html_deck.build                 # last date before today
     conda run -n ptf_opt python -m html_deck.build --date 2026-11-25
     conda run -n ptf_opt python -m html_deck.build --no-pdf
 
@@ -74,20 +74,35 @@ def render_pdf(html_path: Path, pdf_path: Path) -> None:
         b.close()
 
 
+def default_asof(csv: Path, today: date | None = None) -> date:
+    """Last price date before today. Today's row is skipped: during the day it holds
+    intraday prices with blanks, and the pptx uses the previous close."""
+    import pandas as pd
+
+    today = today or date.today()
+    d = pd.read_csv(csv, sep=";", header=0, skiprows=[1], usecols=[0]).iloc[:, 0]
+    d = pd.to_datetime(d, format="%d/%m/%Y", errors="coerce").dropna()
+    d = d[d.dt.date < today]
+    if d.empty:
+        raise ValueError(f"No price date before {today} in {csv}")
+    return d.max().date()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--date", help="price date YYYY-MM-DD (default: last date in master_prices.csv)")
+    ap.add_argument("--date", help="price date YYYY-MM-DD (default: last date before today in master_prices.csv)")
     ap.add_argument("--out", default=str(REPO / "outputs/html_deck"), help="output folder")
     ap.add_argument("--price-mode", default="Last Price", choices=["Last Price", "Last Close"])
     ap.add_argument("--no-pdf", action="store_true")
     a = ap.parse_args(argv)
 
-    from data_loader import create_temp_excel_from_csv, get_max_date_from_csv
+    from data_loader import create_temp_excel_from_csv
     from html_deck.perf_data import build_performance_data
 
     dropbox = Path(os.environ.get("IC_DROPBOX_PATH", DEFAULT_DROPBOX))
     csv, xlsx = dropbox / "master_prices.csv", dropbox / "ic_file.xlsx"
-    asof = date.fromisoformat(a.date) if a.date else get_max_date_from_csv(csv)
+    asof = date.fromisoformat(a.date) if a.date else default_asof(csv)
+    print(f"Price date {asof}" + ("" if a.date else " (last date before today; today's row is skipped)"))
     excel = create_temp_excel_from_csv(csv, xlsx, asof)
     try:
         data = build_performance_data(str(excel), a.price_mode)
