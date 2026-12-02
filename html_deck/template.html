@@ -36,7 +36,8 @@ main{margin-left:232px;padding:24px 32px 60px;display:flex;flex-direction:column
 .zoom{position:absolute;right:calc(var(--u)*10);top:calc(var(--u)*-12);z-index:2;border:1px solid var(--line);background:#ffffffe6;color:var(--muted);border-radius:calc(var(--u)*6);
  font-size:calc(var(--u)*12);font-weight:600;padding:calc(var(--u)*3) calc(var(--u)*8)}
 .zoom:hover{color:var(--gold-ink);border-color:var(--gold-line)}
-.chartbox canvas{cursor:zoom-in}
+.chartbox canvas,.card.wk,.card.wk .rr{cursor:zoom-in}.card.wk .rr .n,.card.wk .rr .k,.lb .rr{cursor:pointer}
+.card.wk .rr .n:hover{text-decoration:underline;text-decoration-color:var(--gold-line)}
 /* full-page pop-up for one chart or table */
 .lb{position:fixed;inset:0;z-index:20;background:#14181ad9;display:none;align-items:center;justify-content:center}
 body.lbopen .lb{display:flex}
@@ -98,7 +99,6 @@ body.open .drawer{transform:none}body.open .scrim{opacity:1;pointer-events:auto}
 /* ranking rows */
 .rkh{display:grid;grid-template-columns:calc(var(--u)*26) calc(var(--u)*230) 1fr calc(var(--u)*100);gap:calc(var(--u)*8);padding:0 calc(var(--u)*6) calc(var(--u)*4);font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;border-bottom:1px solid var(--line)}
 .rkh span:nth-child(3){text-align:center}.rkh span:nth-child(4){text-align:right}
-.rkh.n2{grid-template-columns:calc(var(--u)*20) calc(var(--u)*165) 1fr}
 .rk{display:flex;flex-direction:column;flex:1;min-height:0}
 .rr{display:grid;grid-template-columns:calc(var(--u)*26) calc(var(--u)*230) 1fr calc(var(--u)*100);align-items:center;gap:calc(var(--u)*8);flex:1;max-height:calc(var(--u)*50);cursor:pointer;border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*6)}
 .rk.narrow .rr{grid-template-columns:calc(var(--u)*20) calc(var(--u)*165) 1fr}
@@ -116,16 +116,10 @@ body.open .drawer{transform:none}body.open .scrim{opacity:1;pointer-events:auto}
  padding:calc(var(--u)*5) calc(var(--u)*6) calc(var(--u)*1);border-top:1px solid var(--line);flex:none}
 .rg:first-child{border-top:none}.rg .ic{width:calc(var(--u)*20);height:calc(var(--u)*14);object-fit:cover}
 .rk.grouped .rr{max-height:calc(var(--u)*30)}.rk.grouped .rr .n{font-size:calc(var(--u)*14)}
-/* YTD page: 3Y and 5Y next to the YTD bar */
-.rk.narrow.ex .rr,.rkh.n2.ex{grid-template-columns:calc(var(--u)*20) calc(var(--u)*150) 1fr calc(var(--u)*62) calc(var(--u)*62)}
-.rr .xv,.rkh .xh{text-align:right;font-variant-numeric:tabular-nums;font-size:calc(var(--u)*13);font-weight:600}
-.rkh.n2.ex span:nth-child(3){text-align:center}.rkh.n2.ex span:nth-child(4),.rkh.n2.ex span:nth-child(5){text-align:right}
 .sp{color:var(--gold);font-weight:700}
 .stl{display:inline-block;margin-left:calc(var(--u)*6);padding:0 calc(var(--u)*5);border-radius:calc(var(--u)*4);background:#f6e7d3;color:#8a4b14;font-size:.68em;font-weight:700;vertical-align:.1em;white-space:nowrap}
-tr.stale td:not(:first-child),.rr.stale .xv,.rr.stale .lv{opacity:.45}
+tr.stale td:not(:first-child),.rr.stale .lv{opacity:.45}
 .pt tr.stale td:first-child{white-space:normal;overflow:visible}.pt tr.stale td:first-child .stl{display:table;margin:calc(var(--u)*2) 0 0}
-.dot{display:inline-block;width:calc(var(--u)*10);height:calc(var(--u)*10);border-radius:50%;margin-right:calc(var(--u)*7);vertical-align:.05em}
-.dot.off{border:1.5px solid #c9cdc6}
 /* appendix: printed in the PDF only */
 .appx{display:none}body.pdfview .appx{display:block}
 /* full screen */
@@ -150,7 +144,7 @@ body.present .exitfs{display:block}
  <div class="brand"><img src="__CREST__" alt=""><div><b>Technical Update</b><small id="cdate"></small></div></div>
  <h4>Performance</h4>
  <div id="nav"></div>
- <div class="help">Each asset class has three pages: this week, all periods, then year to date. Click a name for its detail. Press F for full screen.</div>
+ <div class="help">Each asset class has two pages: this week, then all periods. Click a chart to enlarge it. Click a name for its detail. Press F for full screen.</div>
  <div class="btns">
   <button class="btn solid" id="present">Present full screen (F)</button>
   <button class="btn" id="pdfview">Show the PDF version</button>
@@ -250,7 +244,7 @@ function tableTitle(c,x,ccy){const a=leader(c,'12M',ccy),b=leader(c,x,ccy),yrs=x
  if(!b)return `${head}${a.n} ${c.invert?'':'leads '}over one year (${fv(a.v,u)})`;
  if(a.n===b.n)return `${head}${a.n} ${c.invert?'':'leads '}over one year (${fv(a.v,u)}) and over ${yrs} (${fv(b.v,u)})`;
  return `${head}${a.n} ${c.invert?'':'leads '}over one year (${fv(a.v,u)}), ${b.n} over ${yrs} (${fv(b.v,u)})`}
-/* one colour per name, the same on the lines and on the ranking dots */
+/* one colour per name (the detail panel line) */
 const CMAP={};
 const CTRY=['#252d2a','#4f7bb5','#a58b4e','#2b8a9a','#7a5ea8'];
 function cmap(c){if(CMAP[c.key])return CMAP[c.key];const m={};
@@ -259,23 +253,22 @@ function cmap(c){if(CMAP[c.key])return CMAP[c.key];const m={};
  return CMAP[c.key]=m}
 /* the ranking: best at the top, one row per name, value at the end of the bar */
 function rankHTML(c,v,o={}){
- const grp=!!o.grouped,ex=o.extra||[],exv=ex.map(h=>vals(c,h,o.ccy));
+ const grp=!!o.grouped;
  const idx=c.rows.map((_,i)=>i).filter(i=>v[i]!=null);
  if(!grp)idx.sort((a,b)=>c.invert?v[a]-v[b]:v[b]-v[a]);  /* rates: keep the pptx order, by country */
  let last=null;
  const xs=idx.map(i=>v[i]),lo=Math.min(0,...xs),hi=Math.max(0,...xs),span=(hi-lo)||1;
- const L=o.level?14:22,R=ex.length?32:L,W=100-L-R,pos=x=>L+(x-lo)/span*W,z=pos(0);
- return `<div class="rk${o.level?'':' narrow'}${grp?' grouped':''}${ex.length?' ex':''}">`+idx.map((i,k)=>{const r=c.rows[i],x=v[i],p=pos(x);
+ const L=o.level?14:22,W=100-2*L,pos=x=>L+(x-lo)/span*W,z=pos(0);
+ return `<div class="rk${o.level?'':' narrow'}${grp?' grouped':''}">`+idx.map((i,k)=>{const r=c.rows[i],x=v[i],p=pos(x);
   let g='';if(grp&&r.group!==last){last=r.group;g=`<div class="rg">${icon(r.icon)}${r.group}</div>`}
-  const dot=o.dots?`<span class="dot${o.dots[r.name]?'':' off'}" style="background:${o.dots[r.name]||'none'}"></span>`:'';
   const lab=x>=0?`left:calc(${p}% + 6px)`:`right:calc(${100-p}% + 6px)`;
-  return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${grp?'':k+1}</span>
-   <span class="n">${dot}${grp?(r.tenor||r.name):icon(r.icon)+r.name}</span>
+  return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="rowClick(event,'${c.key}',${i})"><span class="k">${grp?'':k+1}</span>
+   <span class="n">${grp?(r.tenor||r.name):icon(r.icon)+r.name}</span>
    ${r.stale?`<span class="ba"><span class="v" style="left:calc(${z}% + 6px);color:var(--dim)">${fv(x,c.unit,o.dec)} ${stl(r)}</span></span>`:''}<span class="ba"${r.stale?' style="display:none"':''}><i class="z" style="left:${z}%"></i><i class="b" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${col(c,x)}"></i>
    <span class="v" style="${lab};color:${col(c,x)}">${fv(x,c.unit,o.dec)}</span></span>
-   ${o.level?`<span class="lv">${fl(r.level,c.key)}</span>`:''}${ex.map((h,j)=>`<span class="xv" style="color:${col(c,exv[j][i])}">${fv(exv[j][i],c.unit)}${spm(r,h,o.ccy)}</span>`).join('')}</div>`}).join('')+'</div>'}
-function pathCfg(c,names,labels,ccy){
- const P=ccy&&ccy!=='Local'&&c.ccy_paths?c.ccy_paths[ccy]:c.paths,ser=names||(c.path_default&&c.path_default.length?c.path_default:Object.keys(P.series)),cm=cmap(c);
+   ${o.level?`<span class="lv">${fl(r.level,c.key)}</span>`:''}</div>`}).join('')+'</div>'}
+function pathCfg(c,names){
+ const P=c.paths,ser=names||(c.path_default&&c.path_default.length?c.path_default:Object.keys(P.series)),cm=cmap(c);
  return {type:'line',data:{labels:P.dates,datasets:ser.filter(n=>P.series[n]).map(n=>({label:n,data:P.series[n],
    borderColor:cm[n],borderWidth:1.7,pointRadius:0,spanGaps:true}))},
   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
@@ -287,15 +280,12 @@ const ccySw=c=>c.ccy?`<span class="lab">Currency</span>${['Local','EUR','CHF'].m
 const srcTxt=(c,ccy,path)=>`Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}. `+
  (c.unit==='bp'?'Change in yield, basis points.':ccy!=='Local'?`Returns for an investor in ${ccy}: price return plus the currency move.`:'Price return in local currency.')+
  (path?' Lines: change since the first price of the year.':'');
-function swap(ch,canvas,cfg){const i=charts.indexOf(ch);ch.destroy();const n=new Chart(canvas,cfg);charts[i]=n;return n}
-function hilite(ch,name){ch.data.datasets.forEach(d=>{const base=d.borderColor.slice(0,7);
- d.borderColor=!name||d.label===name?base:base+'26';d.borderWidth=name&&d.label===name?3:1.7});ch.update('none')}
 let pg=0;
 CL.forEach(c=>{
  /* page 1: this week only, ranked */
  slide('p_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title} · This week</p><h2>${c.error?'No data':headline(c,'1W')}</h2>
- <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'By country, in the same order as the pptx.':'Ranked from best to worst.'} Click a name for all periods.</p>
- ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column">
+ <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'By country, in the same order as the pptx.':'Ranked from best to worst.'} Click the chart to enlarge it. Click a name for all periods.</p>
+ ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card wk" style="flex:1;display:flex;flex-direction:column" onclick="if(!this.closest('.lb')&&!event.target.closest('.rr,.zoom'))openLB(this)" title="Click the chart to enlarge it">
   <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
   ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt',dec:c.key==='rt'?1:undefined})}<button class="zoom" onclick="openLB(this.closest('.card'))">⤢ Enlarge</button></div></div>`}
  <p class="src">${srcTxt(c,'Local',false)}</p>`,'',[String(++pg),c.title+': week']);
@@ -318,35 +308,6 @@ CL.forEach(c=>{
   t.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{st.ccy=b.dataset.c;tdraw()});
   tdraw()}
 
- /* page 3: YTD. One order (the ranking), one colour per name (dot = line) */
- const sy={ccy:'Local',set:c.key==='rt'?'10Y':'main'};
- const all=Object.keys(c.paths.series),main=c.path_default&&c.path_default.length?c.path_default:all;
- const sets=c.key==='rt'?['2Y','10Y','30Y'].map(t=>[t,t]):main.length<all.length?[['main','Main'],['all','All']]:[];
- const names=()=>c.key==='rt'?c.rows.filter(r=>r.tenor===sy.set).map(r=>r.name):sy.set==='all'?all:main;
- const setSw=sets.length?`<span class="lab">${c.key==='rt'?'Lines: maturity':'Lines'}</span>${sets.map(([k,l])=>`<button class="tg" data-s="${k}">${l}</button>`).join('')}`:'';
- const tools=[setSw,ccySw(c)].filter(Boolean).join('<span class="sep"></span>');
- const y=slide('y_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title} · Year to date</p><h2 id="yh2_${c.key}"></h2>
- <p class="sub">${c.note?c.note+' ':''}The dot next to a name is the colour of its line. Point at a name to light up its line. Click the chart to enlarge it.</p>
- ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`${tools?`<div class="tools">${tools}</div>`:''}
- <div class="body"><div class="card" style="flex:1.1;display:flex;flex-direction:column"><div id="yr_${c.key}" style="flex:1;min-height:0;display:flex;flex-direction:column"></div><button class="zoom" onclick="openLB(this.closest('.card'))">⤢ Enlarge</button></div>
-  <div class="card chartbox" style="flex:1.25"><canvas id="yp_${c.key}" title="Click to enlarge"></canvas><button class="zoom" onclick="openLB(this.closest('.card'))">⤢ Enlarge</button></div></div>`}
- <p class="src" id="ysrc_${c.key}"></p>`,'',[String(++pg),c.title+': YTD']);
- if(c.error)return;
- let yp=mk($('#yp_'+c.key),pathCfg(c,names(),null,sy.ccy));
- LBCFG['yp_'+c.key]=()=>pathCfg(c,names(),null,sy.ccy);
- $('#yp_'+c.key).addEventListener('click',e=>openLB(e.target.closest('.card')));
- const ydraw=rebuild=>{
-  y.querySelectorAll('.tg[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===sy.set));
-  y.querySelectorAll('.tg[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===sy.ccy));
-  if(rebuild)yp=swap(yp,$('#yp_'+c.key),pathCfg(c,names(),null,sy.ccy));
-  const shown=Object.fromEntries(names().filter(n=>c.paths.series[n]).map(n=>[n,cmap(c)[n]]));
-  $('#yr_'+c.key).innerHTML=`<div class="rkh n2 ex"><span></span><span>Name</span><span>YTD ${c.unit==='bp'?'change in yield':'return'}</span><span class="xh">3Y</span><span class="xh">5Y</span></div>`+rankHTML(c,vals(c,'YTD',sy.ccy),{dots:shown,extra:['3Y','5Y'],ccy:sy.ccy,grouped:c.key==='rt'});
-  $('#yr_'+c.key).querySelectorAll('.rr').forEach(r=>{r.onmouseenter=()=>hilite(yp,r.dataset.n);r.onmouseleave=()=>hilite(yp,null)});
-  $('#yh2_'+c.key).textContent=headline(c,'YTD',sy.ccy);fitH($('#yh2_'+c.key));
-  $('#ysrc_'+c.key).textContent=srcTxt(c,sy.ccy,true)+' 3Y and 5Y: total, not per year.'+(c.foot&&sy.ccy==='Local'?' '+c.foot:'')};
- y.querySelectorAll('.tg[data-s]').forEach(b=>b.onclick=()=>{sy.set=b.dataset.s;ydraw(true)});
- y.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{sy.ccy=b.dataset.c;ydraw(true)});
- ydraw(false);
 });
 
 /* ---------- detail drawer for one name ---------- */
@@ -362,6 +323,9 @@ function openRow(k,i){closeLB();const c=CL.find(x=>x.key===k),r=c.rows[i];$('#db
  if(dmini)dmini.destroy();const cfg=pathCfg(c,[r.name]);cfg.options.plugins.legend.display=false;cfg.data.datasets.forEach(d=>{d.borderColor='#252d2a';d.fill={target:{value:0}};d.backgroundColor='#97752c22'});
  dmini=new Chart($('#dmini'),cfg)}
 function closeD(){document.body.classList.remove('open')}
+/* week page: the name opens the detail, the bars open the full-page chart */
+function rowClick(e,k,i){const card=e.target.closest('.card.wk');
+ if(card&&!e.target.closest('.n,.k')&&!e.target.closest('.lb'))return openLB(card);openRow(k,i)}
 
 /* ---------- full-page pop-up: click a chart, or Enlarge on any card ---------- */
 let lbch=null;

@@ -78,10 +78,8 @@ def test_eur_return_is_fx_impact_formula(excel, data):
     # DAX is already in EUR: same as local
     loc = next(r for r in _cls(data, "eq")["rows"] if r["ticker"] == "DAX Index")["r"]["1M"]
     assert _cls(data, "eq")["ccy"]["EUR"]["DAX Index"]["1M"] == pytest.approx(loc, abs=1e-6)
-    # the YTD page lines in EUR: DAX equals local, S&P differs by the currency move
-    eq_c = _cls(data, "eq")
-    assert eq_c["ccy_paths"]["EUR"]["series"]["Dax"] == eq_c["paths"]["series"]["Dax"]
-    assert eq_c["ccy_paths"]["EUR"]["series"]["S&P 500"] != eq_c["paths"]["series"]["S&P 500"]
+    # EUR / CHF live on the All periods table (the YTD lines page is gone)
+    assert "ccy_paths" not in _cls(data, "eq")
 
 
 def test_rates_are_basis_points(excel, data):
@@ -168,3 +166,12 @@ def test_stale_price_is_flagged():
     df = pd.DataFrame({"Date": dates, "A": px, "B": np.linspace(1, 2, len(dates))})
     assert P.stale_since(df, "A") == dates[49].strftime("%Y-%m-%d")
     assert P.stale_since(df, "B") is None
+
+
+def test_two_pages_per_class_and_week_chart_enlarges():
+    """Only This week + All periods (like the PDF); a click on the week chart opens the pop-up."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "· Year to date" not in t and "'y_'+c.key" not in t
+    assert "· This week" in t and "· All periods" in t
+    assert "card wk" in t and "function rowClick" in t

@@ -184,7 +184,7 @@ def equities(excel_path: str, price_mode: str) -> dict:
 
     # Same returns for a EUR or CHF investor: index price / (EURxxx or CHFxxx).
     # YTD equals the FX impact slides: (p_end/p_start) * (fx_start/fx_end) - 1.
-    ccy_view, ccy_paths = {}, {}
+    ccy_view = {}
     for base, conf in (("EUR", cfg), ("CHF", chf)):
         conv = df[["Date"]].copy()
         for t, c in conf.items():
@@ -197,12 +197,11 @@ def equities(excel_path: str, price_mode: str) -> dict:
                 conv[t] = float("nan")
         cperf = eq._build_returns_table(conv, names)
         ccy_view[base] = {t: {**{h: _num(cperf.loc[t, h]) for h in BASE}, **extras(conv, t)} for t in conf}
-        ccy_paths[base] = ytd_paths(conv, {t: names[t] for t in eq.EQUITY_YTD_CONFIG if t in names})
 
     paths = ytd_paths(df, {t: names[t] for t in eq.EQUITY_YTD_CONFIG if t in names})
     colors = {names[t]: c["color"] for t, c in eq.EQUITY_YTD_CONFIG.items() if t in names}
     return {"key": "eq", "title": "Equities", "unit": "%", "sort": True, "rows": rows,
-            "ccy": ccy_view, "ccy_paths": ccy_paths, "paths": paths, "colors": colors, "asof": _d(used)}
+            "ccy": ccy_view, "paths": paths, "colors": colors, "asof": _d(used)}
 
 
 # --------------------------------------------------------------------------- FX

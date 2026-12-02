@@ -21,34 +21,32 @@ Asset classes come in the pptx order: Equities, Rates, Credit, Commodities, Curr
 Each slide has the marble banner of market.herculis.ai and Delphi
 (`assets/herculis-marble-gold.jpg`, copied from `market-herculis/web-codex/assets`) and the crest.
 
-Each asset class has three pages. One page, one message:
+Each asset class has two pages, like the PDF (Weekly Performance + Historical Performance).
+One page, one message:
 
 1. **This week**: one ranking, best at the top. Rates keep the pptx order instead:
    by country (US, Eurozone, Switzerland, Japan, China), then 2Y / 10Y / 30Y, with flags.
 2. **All periods**: one table with YTD first, then 1W, MTD, 1M, 3M, 6M, 1Y and a last column you
    switch between 3Y and 5Y (total, not per year). Click a column name to rank by it
    (default YTD; rates: pptx order). Groups (rates by country, credit IG/HY, commodity types) stay together.
-3. **Year to date**: the YTD ranking, with 3Y and 5Y next to it, beside the year-so-far lines.
-   The dot next to a name is the colour of its line; point at a name to light up its line.
+   Equities have a Local / In EUR / In CHF switch here (the pptx FX impact view).
 
-Click a chart, or "Enlarge" on any card, to open it as a full-page pop-up. Esc or a click
-outside closes it.
-
-Click any name for its detail panel.
+On the week page, a click on the bars (or on empty space in the card) opens the chart as a
+full-page pop-up. A click on a name opens its detail panel. "Enlarge" opens any card.
+Esc or a click outside closes the pop-up. The detail panel also shows that name's year so far.
 
 | Asset class | Replaces in the pptx | Switches |
 |---|---|---|
-| Equities | weekly bar, historical table, YTD evolution, FX impact EUR, FX impact CHF | currency Local / EUR / CHF (pages 2 and 3) |
+| Equities | weekly bar, historical table, FX impact EUR, FX impact CHF | currency Local / EUR / CHF (page 2) |
 | Currencies | weekly, historical | |
-| Crypto | weekly, historical, YTD evolution | lines Main / All |
-| Rates | weekly, historical | maturity 2Y / 10Y / 30Y for the lines |
+| Crypto | weekly, historical | |
+| Rates | weekly, historical | |
 | Credit | weekly, historical | |
-| Commodities | weekly, historical, YTD evolution | lines Main / All |
+| Commodities | weekly, historical | |
 
-Click any name or bar: a side panel shows all periods and that name's year so far.
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
-The PDF prints the 18 pages as they open (local currency; the table shows both 3Y and
+The PDF prints the 12 pages as they open (local currency; the table shows both 3Y and
 5Y), then one appendix page with the equity returns in EUR and CHF.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
