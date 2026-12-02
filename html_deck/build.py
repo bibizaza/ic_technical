@@ -38,9 +38,45 @@ def _png_data_uri(path: Path, px: int) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def _svg_uri(svg: str) -> str:
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+def _eu_flag() -> str:
+    """EU flag (12 gold stars on blue). assets/flags has no eu.png."""
+    import math
+    star = []
+    for k in range(10):
+        a, r = math.pi / 2 + k * math.pi / 5, (1.0 if k % 2 == 0 else 0.382)
+        star.append(f"{r * math.cos(a):.3f},{-r * math.sin(a):.3f}")
+    pts = " ".join(star)
+    stars = "".join(
+        f'<polygon transform="translate({45 + 20 * math.cos(k * math.pi / 6):.2f},{30 + 20 * math.sin(k * math.pi / 6):.2f}) scale(3.3)" points="{pts}"/>'
+        for k in range(12))
+    return _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 60"><rect width="90" height="60" fill="#003399"/>'
+                    f'<g fill="#FFCC00">{stars}</g></svg>')
+
+
+def _globe() -> str:
+    """Globe for emerging markets / global ('un' in the credit config)."""
+    return _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4f7bb5" stroke-width="1.6">'
+                    '<circle cx="12" cy="12" r="10" fill="#e8eff8"/><ellipse cx="12" cy="12" rx="4.2" ry="10"/>'
+                    '<path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg>')
+
+
+def _jpg_data_uri(path: Path, px: int) -> str:
+    from PIL import Image
+
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((px, px))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=80, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def icons() -> dict:
     """Country flags and crypto logos already in assets/, keyed like the perf configs."""
-    out = {}
+    out = {"eu": _eu_flag(), "un": _globe()}
     for p in sorted((REPO / "assets/flags").glob("*.png")):
         out[p.stem] = _png_data_uri(p, 48)
     for p in sorted((REPO / "assets/crypto").glob("*")):
@@ -55,7 +91,9 @@ def render_html(data: dict) -> str:
     return ((HERE / "template.html").read_text()
             .replace("/*__DATA__*/", "const D=" + json.dumps(data, separators=(",", ":")) + ";")
             .replace("/*__CHARTJS__*/", chartjs)
-            .replace("__CREST__", _png_data_uri(HERE / "assets/herculis_crest.png", 96)))
+            .replace("__CREST__", _png_data_uri(HERE / "assets/herculis_crest.png", 192))
+            # the marble used on market.herculis.ai and Delphi (market-herculis/web-codex/assets)
+            .replace("__MARBLE__", _jpg_data_uri(HERE / "assets/herculis-marble-gold.jpg", 1400)))
 
 
 def render_pdf(html_path: Path, pdf_path: Path) -> None:

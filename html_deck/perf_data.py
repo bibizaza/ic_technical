@@ -44,6 +44,50 @@ def extras(df: pd.DataFrame, ticker: str, bp: bool = False) -> dict:
     return out
 
 
+# Gold (GCA) and silver (SIA) are dated futures that start in mid-2024 in the price
+# file, so 3Y / 5Y have no base price. Older years come from spot prices saved locally in
+# assets/metal_spot_history.csv (2016-2024, daily; not in git, see README). This is static
+# history: no download. Without the file, 3Y / 5Y stay empty ("–").
+LONG_HISTORY = {"GCA Comdty": "XAU", "SIA Comdty": "XAG"}
+_HIST = None
+
+
+def _spot_history() -> pd.DataFrame:
+    global _HIST
+    if _HIST is None:
+        from pathlib import Path
+        f = Path(__file__).resolve().parent / "assets" / "metal_spot_history.csv"
+        _HIST = (pd.read_csv(f, parse_dates=["date"]).set_index("date").sort_index() if f.exists()
+                 else pd.DataFrame(columns=list(LONG_HISTORY.values()), dtype=float))
+    return _HIST
+
+
+def splice_long(df: pd.DataFrame, ticker: str, r: dict) -> list:
+    """Fill 3Y / 5Y when the ticker's own history is too short and a spot series exists.
+    return = own return since its first price x spot return from the start date to that
+    first price. Returns the horizons it filled (shown with a * in the deck)."""
+    col = LONG_HISTORY.get(ticker)
+    if not col or ticker not in df.columns:
+        return []
+    v = df.loc[df[ticker].notna(), ["Date", ticker]]
+    if v.empty:
+        return []
+    h = _spot_history()[col].dropna()
+    if h.empty:
+        return []
+    t1, p1, cur, today = v["Date"].iloc[0], v[ticker].iloc[0], v[ticker].iloc[-1], df["Date"].max()
+    done = []
+    for k, n in (("3Y", 3), ("5Y", 5)):
+        if r.get(k) is not None:
+            continue
+        a, b = h[h.index <= today - pd.DateOffset(years=n)], h[h.index <= t1]
+        if a.empty or b.empty or not p1:
+            continue
+        r[k] = _num((cur / p1 * b.iloc[-1] / a.iloc[-1] - 1) * 100.0)
+        done.append(k)
+    return done
+
+
 def _num(x) -> Optional[float]:
     """float, or None for NaN / missing (JSON has no NaN)."""
     try:
@@ -246,8 +290,16 @@ def commodities(excel_path: str, price_mode: str) -> dict:
         # same YTD rule as the commodity historical slide: first price of the year
         r["YTD"] = _num((s.iloc[-1] / s.iloc[0] - 1) * 100) if len(ys) >= 2 and len(s) else None
         r.update(extras(df, t))
-        rows.append({"ticker": t, "level": _last(df, t), "r": r, **mt})
-    return {"key": "co", "title": "Commodities", "unit": "%", "sort": False, "rows": rows,
+        row = {"ticker": t, "level": _last(df, t), "r": r, **mt}
+        sp = splice_long(df, t, r)
+        if sp:
+            row["spliced"] = sp
+        rows.append(row)
+    foot = None
+    if any(r.get("spliced") for r in rows):
+        foot = ("* Gold and silver 3Y / 5Y: the Bloomberg contracts (GCA, SIA) start in mid-2024. "
+                "Older years are chained with spot gold and silver (XAU, XAG).")
+    return {"key": "co", "foot": foot, "title": "Commodities", "unit": "%", "sort": False, "rows": rows,
             "paths": ytd_paths(df, names),
             "path_default": [c["name"] for t, c in ytd_cfg.items() if t in names],
             "colors": {c["name"]: c["color"] for c in ytd_cfg.values()}, "asof": _d(used)}
@@ -257,7 +309,8 @@ def _d(ts) -> Optional[str]:
     return None if ts is None or pd.isna(ts) else pd.Timestamp(ts).strftime("%Y-%m-%d")
 
 
-BUILDERS = [equities, fx, crypto, rates, credit, commodities]
+# Same order as the pptx: Equity, Rates, Credit, Commodities, Currency, Crypto.
+BUILDERS = [equities, rates, credit, commodities, fx, crypto]
 
 
 def build_performance_data(excel_path: str, price_mode: str = "Last Price") -> dict:

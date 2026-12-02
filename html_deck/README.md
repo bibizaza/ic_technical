@@ -17,14 +17,22 @@ the same files the pptx uses. No Bloomberg call.
 
 ## What is in it
 
+Asset classes come in the pptx order: Equities, Rates, Credit, Commodities, Currencies, Crypto.
+Each slide has the marble banner of market.herculis.ai and Delphi
+(`assets/herculis-marble-gold.jpg`, copied from `market-herculis/web-codex/assets`) and the crest.
+
 Each asset class has three pages. One page, one message:
 
-1. **This week**: one ranking, best at the top (rates: biggest fall in yield at the top).
+1. **This week**: one ranking, best at the top. Rates keep the pptx order instead:
+   by country (US, Eurozone, Switzerland, Japan, China), then 2Y / 10Y / 30Y, with flags.
 2. **All periods**: one table with YTD first, then 1W, MTD, 1M, 3M, 6M, 1Y and a last column you
    switch between 3Y and 5Y (total, not per year). Click a column name to rank by it
-   (default YTD). Groups (rates by country, credit IG/HY, commodity types) stay together.
-3. **Year to date**: the YTD ranking next to the year-so-far lines. The dot next to a name
-   is the colour of its line; point at a name to light up its line.
+   (default YTD; rates: pptx order). Groups (rates by country, credit IG/HY, commodity types) stay together.
+3. **Year to date**: the YTD ranking, with 3Y and 5Y next to it, beside the year-so-far lines.
+   The dot next to a name is the colour of its line; point at a name to light up its line.
+
+Click a chart, or "Enlarge" on any card, to open it as a full-page pop-up. Esc or a click
+outside closes it.
 
 Click any name for its detail panel.
 
@@ -44,8 +52,15 @@ The PDF prints the 18 pages as they open (local currency; the table shows both 3
 5Y), then one appendix page with the equity returns in EUR and CHF.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
-(`extras()` in `perf_data.py`). Names with a short history (Gold, Silver, Swiss rates,
-some coins) show "–" for 3Y or 5Y.
+(`extras()` in `perf_data.py`). Names with a short history (Swiss rates, some coins)
+show "–" for 3Y or 5Y.
+
+Gold (GCA Comdty) and silver (SIA Comdty) are dated futures that start in mid-2024 in
+`master_prices.csv`. Their 3Y and 5Y are chained: own return since the first price, times
+the spot return (XAU, XAG) before it. The spot prices are in `assets/metal_spot_history.csv`
+(2016-2024, daily closes from the gold_positioning project's EODHD files). These cells show a `*`.
+That file stays local (not in git). Without it, gold and silver 3Y / 5Y show "–".
+The real fix is a gold and silver series with a long history in the Bloomberg pull.
 
 ## Numbers
 

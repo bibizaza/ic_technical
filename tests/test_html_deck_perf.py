@@ -53,7 +53,7 @@ def _cls(data, key):
 
 
 def test_every_class_builds(data):
-    assert [c["key"] for c in data["classes"]] == ["eq", "fx", "cr", "rt", "cb", "co"]
+    assert [c["key"] for c in data["classes"]] == ["eq", "rt", "cb", "co", "fx", "cr"]  # pptx order
     assert all(not c.get("error") for c in data["classes"]), [c.get("error") for c in data["classes"]]
     assert data["asof"] == "2026-11-25"
 
@@ -130,3 +130,32 @@ def test_default_date_skips_today(tmp_path):
     csv.write_text("DATES;SPX Index\n;#price\n30/11/2026;1\n01/12/2026;2\n02/12/2026;\n")
     assert default_asof(csv, today=date(2026, 12, 2)) == date(2026, 12, 1)   # partial day skipped
     assert default_asof(csv, today=date(2026, 12, 3)) == date(2026, 12, 2)   # yesterday is kept
+
+
+HAS_SPOT = not P._spot_history().empty
+needs_spot = pytest.mark.skipif(not HAS_SPOT, reason="local file html_deck/assets/metal_spot_history.csv missing")
+
+
+@needs_spot
+def test_gold_long_history_is_spliced():
+    """GCA starts mid-2024: 3Y / 5Y are chained with spot gold and marked."""
+    dates = pd.bdate_range("2024-06-03", "2026-12-01")
+    df = pd.DataFrame({"Date": dates, "GCA Comdty": np.linspace(2500.0, 4000.0, len(dates))})
+    r = {"3Y": None, "5Y": None}
+    assert P.splice_long(df, "GCA Comdty", r) == ["3Y", "5Y"]
+    h = P._spot_history()["XAU"].dropna()
+    t1 = dates[0]
+    for k, n in (("3Y", 3), ("5Y", 5)):
+        a = h[h.index <= dates[-1] - pd.DateOffset(years=n)].iloc[-1]
+        b = h[h.index <= t1].iloc[-1]
+        assert r[k] == pytest.approx((4000.0 / 2500.0 * b / a - 1) * 100, abs=1e-3)
+    assert P.splice_long(df, "LP1 Comdty", {"3Y": None}) == []   # only gold and silver
+
+
+@needs_spot
+def test_commodities_mark_spliced_rows(data):
+    co = _cls(data, "co")
+    sp = {r["name"]: r.get("spliced") for r in co["rows"]}
+    assert sp["Gold"] == ["3Y", "5Y"] and sp["Silver"] == ["3Y", "5Y"]
+    assert not any(v for k, v in sp.items() if k not in ("Gold", "Silver"))
+    assert co["foot"] and next(r for r in co["rows"] if r["name"] == "Copper")["r"]["3Y"] is None
