@@ -91,7 +91,8 @@ def render_html(data: dict) -> str:
     return ((HERE / "template.html").read_text()
             .replace("/*__DATA__*/", "const D=" + json.dumps(data, separators=(",", ":")) + ";")
             .replace("/*__CHARTJS__*/", chartjs)
-            .replace("__CREST__", _png_data_uri(HERE / "assets/herculis_crest.png", 192))
+            # crest from market-herculis, cut to its circle: fully transparent outside (no shadow ring)
+            .replace("__CREST__", _png_data_uri(HERE / "assets/herculis_crest_clean.png", 256))
             # the marble used on market.herculis.ai and Delphi (market-herculis/web-codex/assets)
             .replace("__MARBLE__", _jpg_data_uri(HERE / "assets/herculis-marble-gold.jpg", 1400)))
 

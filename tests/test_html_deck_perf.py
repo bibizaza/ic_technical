@@ -176,3 +176,22 @@ def test_two_pages_per_class_no_popup():
     assert "· This week" in t and "· All periods" in t
     assert "Enlarge" not in t and "openLB" not in t and "enlarge" not in t
     assert "function openRow" in t   # a click on a name still opens the detail panel
+
+
+def test_table_shows_3y_and_5y_columns():
+    """All periods: 3Y and 5Y are two columns shown at the same time (no switch)."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "data-x" not in t and 'class="xt"' not in t
+    assert "OPT=['3Y','5Y']" in t and "cols=[...FIX,...OPT]" in t
+
+
+def test_crest_is_transparent_outside_the_circle():
+    from PIL import Image
+    from html_deck.build import HERE
+    a = np.array(Image.open(HERE / "assets/herculis_crest_clean.png"))
+    n = a.shape[0]
+    yy, xx = np.mgrid[:n, :n]
+    r = np.hypot(xx + .5 - n / 2, yy + .5 - n / 2)
+    assert a[..., 3][r > n / 2 + 0.5].max() == 0      # no shadow ring
+    assert (a[..., 3][r < n / 2 - 1] == 255).all()    # the crest itself is solid

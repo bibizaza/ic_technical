@@ -12,7 +12,7 @@ body{font-family:var(--sans);color:var(--text);background:var(--bg);-webkit-font
 button{font:inherit;cursor:pointer}
 .side{position:fixed;left:0;top:0;bottom:0;width:232px;background:#fff;border-right:1px solid var(--line);padding:22px 18px;display:flex;flex-direction:column;gap:6px;z-index:5;overflow:auto}
 .brand{display:flex;align-items:center;gap:12px;margin:-22px -18px 6px;padding:18px;background:linear-gradient(90deg,#ffffffb0,#ffffff60),var(--marble) 30% 50%/cover #f8f8f5;border-bottom:2px solid #b99b54}
-.brand img{width:64px;height:64px;filter:drop-shadow(0 2px 3px #0003)}
+.brand img{width:64px;height:64px;display:block}
 .brand b{display:block;font-family:Georgia,serif;font-weight:400;font-size:18px;color:#303934}.brand small{font-size:12px;color:#4c5850}
 .side h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
 .side a{display:flex;gap:8px;font-size:13.5px;color:var(--text-2);text-decoration:none;padding:6px 8px;border-radius:6px}
@@ -29,7 +29,7 @@ main{margin-left:232px;padding:24px 32px 60px;display:flex;flex-direction:column
 /* marble banner: the same marble and gold edge as market.herculis.ai and Delphi */
 .top{display:flex;align-items:center;gap:calc(var(--u)*16);margin:calc(var(--u)*-34) calc(var(--u)*-48) 0;padding:calc(var(--u)*12) calc(var(--u)*48);
  background:linear-gradient(90deg,#ffffffc4 0%,#ffffff80 45%,#ffffff00 80%),var(--marble) 50% 52%/cover #f8f8f5;border-bottom:2px solid #b99b54}
-.top img{width:calc(var(--u)*72);height:calc(var(--u)*72);filter:drop-shadow(0 2px 4px #0003)}
+.top img{width:calc(var(--u)*72);height:calc(var(--u)*72);display:block}
 .top b{font-family:Georgia,'Times New Roman',serif;font-size:calc(var(--u)*28);color:#303934;font-weight:400;letter-spacing:-.01em}
 .top .meta{margin-left:auto;color:#4c5850;font-size:calc(var(--u)*13);font-weight:500}
 .top .pg{color:#5f6a63;font-size:calc(var(--u)*13);margin-left:calc(var(--u)*16)}
@@ -52,12 +52,9 @@ h2{font-size:calc(var(--u)*34);font-weight:700;letter-spacing:-.025em;line-heigh
 /* performance table */
 table{border-collapse:collapse;width:100%}
 .pt{table-layout:fixed;height:100%}
-.pt th.cn{width:21%}.pt th.cl{width:9%}
+.pt th.cn{width:20%}.pt th.cl{width:8.5%}
 .pt.dense td{font-size:calc(var(--u)*12.5);padding-top:calc(var(--u)*1.5);padding-bottom:calc(var(--u)*1.5)}.pt.dense tr.grp td{padding-top:calc(var(--u)*4)}
 .pt th.srt{cursor:pointer}.pt th.srt:hover{color:var(--gold-ink)}
-.pt[data-x="3Y"] .x5,.pt[data-x="5Y"] .x3{display:none}
-.pt .xl{display:none}.pt .xt{display:inline-flex;gap:2px;background:var(--track);border-radius:99px;padding:1px}
-.pt .xt b{padding:0 calc(var(--u)*5);border-radius:99px;cursor:pointer;font-weight:600}.pt .xt b.on{background:var(--text);color:#fff}
 .pt tr.grp{height:1px}.pt tr:first-child{height:1px}
 .pt th{font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:calc(var(--u)*3) calc(var(--u)*5);text-align:right}
 .pt th:first-child{text-align:left}
@@ -129,7 +126,6 @@ body.present .exitfs{display:block}
  main{margin:0;padding:0;gap:0;display:block}
  .slide{width:1280px;max-width:none;height:800px;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always}
  .appx{display:block}.pt th.sel,.pt td.sel{outline:none}
- .pt .x3,.pt .x5{display:table-cell!important}.pt .xl{display:inline}.pt .xt{display:none}
 }
 </style></head>
 <body>
@@ -211,7 +207,7 @@ const CL=D.classes;
 const FIX=['YTD','1W','MTD','1M','3M','6M','12M'],OPT=['3Y','5Y'];
 const LAB=h=>h==='12M'?'1Y':h;
 function tableHTML(c,o={}){
- const ccy=o.ccy||'Local',ccyOn=ccy!=='Local',sort=o.sort,x=o.x||'5Y';
+ const ccy=o.ccy||'Local',ccyOn=ccy!=='Local',sort=o.sort;
  const val=(r,k)=>ccyOn?c.ccy[ccy][r.ticker][k]:r.r[k];
  const cols=[...FIX,...OPT],mx={};cols.forEach(k=>mx[k]=Math.max(0,...c.rows.map(r=>Math.abs(val(r,k)??0))));
  const order=c.rows.map((r,i)=>i);
@@ -219,14 +215,12 @@ function tableHTML(c,o={}){
   const va=val(c.rows[a],sort),vb=val(c.rows[b],sort);if(va==null)return 1;if(vb==null)return -1;return c.invert?va-vb:vb-va});
  // keep groups together, in their first-seen order
  if(sort&&c.rows.some(r=>r.group)){const gs=[...new Set(c.rows.map(r=>r.group))];order.sort((a,b)=>gs.indexOf(c.rows[a].group)-gs.indexOf(c.rows[b].group))}
- const th=k=>{const cls=(k===sort?'sel ':'')+(OPT.includes(k)?'x'+k[0]:'')+(o.live?' srt':'');
-  const lab=OPT.includes(k)?`<span class="xl">${k}</span><span class="xt">${OPT.map(z=>`<b data-x="${z}" class="${z===k?'on':''}">${z}</b>`).join('')}</span>`:LAB(k);
-  return `<th class="${cls}" data-k="${k}">${lab}${k===sort&&o.live?' ▾':''}</th>`};
- let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}" data-x="${x}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
+ const th=k=>`<th class="${k===sort?'sel ':''}${o.live?'srt':''}" data-k="${k}">${LAB(k)}${k===sort&&o.live?' ▾':''}</th>`;
+ let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
  order.forEach(i=>{const r=c.rows[i];
   if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${c.key==='rt'?icon(r.icon):''}${r.group}</td></tr>`}
   out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${icon(r.icon)}${r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
-   cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel ':''}${OPT.includes(k)?'x'+k[0]:''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
+   cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel':''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
 function leader(c,h,ccy){const v=vals(c,h,ccy);let b=null;c.rows.forEach((r,i)=>{if(v[i]==null)return;if(!b||(c.invert?v[i]<b.v:v[i]>b.v))b={n:r.name,v:v[i]}});return b}
 function tableTitle(c,x,ccy){const a=leader(c,'12M',ccy),b=leader(c,x,ccy),yrs=x==='3Y'?'three years':'five years',u=c.unit;
@@ -281,10 +275,10 @@ CL.forEach(c=>{
   ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt',dec:c.key==='rt'?1:undefined})}</div></div>`}
  <p class="src">${srcTxt(c,'Local',false)}</p>`,'',[String(++pg),c.title+': week']);
 
- /* slide 2: all periods in one table; click a column to rank by it; pick 3Y or 5Y */
+ /* slide 2: all periods in one table (3Y and 5Y side by side); click a column to rank by it */
  const st={sort:c.key==='rt'?null:'YTD',x:'5Y',ccy:'Local'};  /* rates: pptx order until a column is clicked */
  const t=slide('t_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title} · All periods</p><h2 id="th2_${c.key}"></h2>
- <p class="sub">${c.key==='rt'?'Change in yield, basis points. Up is red. Same order as the pptx. ':c.note?c.note+' ':''}Click a column name to rank by it. Pick 3Y or 5Y in the last column. 3Y and 5Y are total ${c.unit==='bp'?'changes':'returns'}, not per year.</p>
+ <p class="sub">${c.key==='rt'?'Change in yield, basis points. Up is red. Same order as the pptx. ':c.note?c.note+' ':''}Click a column name to rank by it. 3Y and 5Y are total ${c.unit==='bp'?'changes':'returns'}, not per year.</p>
  ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`${c.ccy?`<div class="tools">${ccySw(c)}</div>`:''}
  <div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column"><div id="tt_${c.key}" style="flex:1;min-height:0;overflow:hidden"></div></div></div>`}
  <p class="src" id="tsrc_${c.key}"></p>`,'',[String(++pg),c.title+': all periods']);
@@ -292,8 +286,7 @@ CL.forEach(c=>{
   const tdraw=()=>{
    t.querySelectorAll('.tg[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===st.ccy));
    const box=$('#tt_'+c.key);box.innerHTML=tableHTML(c,{...st,live:true});
-   box.querySelectorAll('th[data-k]').forEach(h=>h.onclick=e=>{const z=e.target.closest('b[data-x]');
-    if(z){st.x=z.dataset.x;if(OPT.includes(st.sort))st.sort=st.x}else st.sort=h.dataset.k;tdraw()});
+   box.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{st.sort=h.dataset.k;tdraw()});
    $('#th2_'+c.key).textContent=tableTitle(c,st.x,st.ccy);fitH($('#th2_'+c.key));
    $('#tsrc_'+c.key).textContent=srcTxt(c,st.ccy,false)+' MTD: since the last price of the previous month.'+(c.foot&&st.ccy==='Local'?' '+c.foot:'')};
   t.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{st.ccy=b.dataset.c;tdraw()});

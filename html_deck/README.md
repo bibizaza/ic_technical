@@ -19,15 +19,17 @@ the same files the pptx uses. No Bloomberg call.
 
 Asset classes come in the pptx order: Equities, Rates, Credit, Commodities, Currencies, Crypto.
 Each slide has the marble banner of market.herculis.ai and Delphi
-(`assets/herculis-marble-gold.jpg`, copied from `market-herculis/web-codex/assets`) and the crest.
+(`assets/herculis-marble-gold.jpg`, copied from `market-herculis/web-codex/assets`) and the crest
+(`assets/herculis_crest_clean.png`: `market-herculis/web-codex/assets/herculis_crest.webp` cut to its
+circle at 512 px, fully transparent outside; the source files all carry a soft shadow ring).
 
 Each asset class has two pages, like the PDF (Weekly Performance + Historical Performance).
 One page, one message:
 
 1. **This week**: one ranking, best at the top. Rates keep the pptx order instead:
    by country (US, Eurozone, Switzerland, Japan, China), then 2Y / 10Y / 30Y, with flags.
-2. **All periods**: one table with YTD first, then 1W, MTD, 1M, 3M, 6M, 1Y and a last column you
-   switch between 3Y and 5Y (total, not per year). Click a column name to rank by it
+2. **All periods**: one table with YTD first, then 1W, MTD, 1M, 3M, 6M, 1Y, 3Y and 5Y
+   (3Y and 5Y are total, not per year). Click a column name to rank by it
    (default YTD; rates: pptx order). Groups (rates by country, credit IG/HY, commodity types) stay together.
    Equities have a Local / In EUR / In CHF switch here (the pptx FX impact view).
 
@@ -46,8 +48,7 @@ Esc or a click outside closes it. To see a slide bigger, use full screen (F).
 
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
-The PDF prints the 12 pages as they open (local currency; the table shows both 3Y and
-5Y), then one appendix page with the equity returns in EUR and CHF.
+The PDF prints the 12 pages as they open (local currency), then one appendix page with the equity returns in EUR and CHF.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
 (`extras()` in `perf_data.py`). Names with a short history (Swiss rates, some coins)
