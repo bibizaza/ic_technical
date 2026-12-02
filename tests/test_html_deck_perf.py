@@ -159,3 +159,12 @@ def test_commodities_mark_spliced_rows(data):
     assert sp["Gold"] == ["3Y", "5Y"] and sp["Silver"] == ["3Y", "5Y"]
     assert not any(v for k, v in sp.items() if k not in ("Gold", "Silver"))
     assert co["foot"] and next(r for r in co["rows"] if r["name"] == "Copper")["r"]["3Y"] is None
+
+
+def test_stale_price_is_flagged():
+    """A forward-filled dead ticker (flat for months) is flagged with its last real change."""
+    dates = pd.date_range("2026-01-01", "2026-12-01")
+    px = np.r_[np.linspace(100, 120, 50), np.full(len(dates) - 50, 120.0)]
+    df = pd.DataFrame({"Date": dates, "A": px, "B": np.linspace(1, 2, len(dates))})
+    assert P.stale_since(df, "A") == dates[49].strftime("%Y-%m-%d")
+    assert P.stale_since(df, "B") is None

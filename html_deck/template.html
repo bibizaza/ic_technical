@@ -121,6 +121,9 @@ body.open .drawer{transform:none}body.open .scrim{opacity:1;pointer-events:auto}
 .rr .xv,.rkh .xh{text-align:right;font-variant-numeric:tabular-nums;font-size:calc(var(--u)*13);font-weight:600}
 .rkh.n2.ex span:nth-child(3){text-align:center}.rkh.n2.ex span:nth-child(4),.rkh.n2.ex span:nth-child(5){text-align:right}
 .sp{color:var(--gold);font-weight:700}
+.stl{display:inline-block;margin-left:calc(var(--u)*6);padding:0 calc(var(--u)*5);border-radius:calc(var(--u)*4);background:#f6e7d3;color:#8a4b14;font-size:.68em;font-weight:700;vertical-align:.1em;white-space:nowrap}
+tr.stale td:not(:first-child),.rr.stale .xv,.rr.stale .lv{opacity:.45}
+.pt tr.stale td:first-child{white-space:normal;overflow:visible}.pt tr.stale td:first-child .stl{display:table;margin:calc(var(--u)*2) 0 0}
 .dot{display:inline-block;width:calc(var(--u)*10);height:calc(var(--u)*10);border-radius:50%;margin-right:calc(var(--u)*7);vertical-align:.05em}
 .dot.off{border:1.5px solid #c9cdc6}
 /* appendix: printed in the PDF only */
@@ -183,7 +186,7 @@ const fv=(v,u,d)=>{if(v==null)return '–';const k=d??(u==='bp'?0:1),t=Math.abs(
 function fl(v,key){if(v==null)return '–';if(key==='rt')return v.toFixed(2)+'%';const a=Math.abs(v);
  return v.toLocaleString('en-US',{maximumFractionDigits:a>=1000?0:a>=10?2:4,minimumFractionDigits:a>=1000?0:a>=10?2:a>=1?4:4})}
 const good=(c,v)=>c.invert?v<0:v>0;
-const col=(c,v)=>v==null?'#c9cdc6':good(c,v)?GREEN:RED;
+const col=(c,v)=>v==null?'#c9cdc6':Math.abs(v)<0.05?'#8a938c':good(c,v)?GREEN:RED;  /* 0.0 = no move: grey */
 function heat(c,v,max){if(v==null||!max)return '';const t=Math.min(1,Math.abs(v)/max);const g=good(c,v);
  return `background:rgba(${g?'40,116,81':'167,73,80'},${(.06+.38*t).toFixed(2)})`}
 $('#cdate').textContent='Prices to '+fmtD(D.asof);
@@ -198,6 +201,7 @@ function fitH(el){el.style.fontSize=el.textContent.length>66?'calc(var(--u)*28)'
 function mk(canvas,cfg){const c=new Chart(canvas,cfg);charts.push(c);return c}
 const icon=k=>k&&D.icons[k]?`<img class="ic" src="${D.icons[k]}" alt="">`:'';
 const spm=(r,k,ccy)=>(!ccy||ccy==='Local')&&r.spliced&&r.spliced.includes(k)?'<span class="sp">*</span>':'';
+const stl=r=>r.stale?`<span class="stl" title="The price has not changed since ${fmtD(r.stale)}. The source is not updating this ticker (${r.ticker}).">not updated since ${fmtD(r.stale)}</span>`:'';
 const vals=(c,h,ccy)=>c.rows.map(r=>ccy&&ccy!=='Local'?c.ccy[ccy][r.ticker][h]:r.r[h]);
 
 /* ---------- the plain-English title for a class and a period ---------- */
@@ -236,7 +240,7 @@ function tableHTML(c,o={}){
  let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}" data-x="${x}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
  order.forEach(i=>{const r=c.rows[i];
   if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${c.key==='rt'?icon(r.icon):''}${r.group}</td></tr>`}
-  out+=`<tr class="row" onclick="openRow('${c.key}',${i})"><td>${icon(r.icon)}${r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
+  out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${icon(r.icon)}${r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
    cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel ':''}${OPT.includes(k)?'x'+k[0]:''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
 function leader(c,h,ccy){const v=vals(c,h,ccy);let b=null;c.rows.forEach((r,i)=>{if(v[i]==null)return;if(!b||(c.invert?v[i]<b.v:v[i]>b.v))b={n:r.name,v:v[i]}});return b}
@@ -265,9 +269,9 @@ function rankHTML(c,v,o={}){
   let g='';if(grp&&r.group!==last){last=r.group;g=`<div class="rg">${icon(r.icon)}${r.group}</div>`}
   const dot=o.dots?`<span class="dot${o.dots[r.name]?'':' off'}" style="background:${o.dots[r.name]||'none'}"></span>`:'';
   const lab=x>=0?`left:calc(${p}% + 6px)`:`right:calc(${100-p}% + 6px)`;
-  return g+`<div class="rr" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${grp?'':k+1}</span>
+  return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${grp?'':k+1}</span>
    <span class="n">${dot}${grp?(r.tenor||r.name):icon(r.icon)+r.name}</span>
-   <span class="ba"><i class="z" style="left:${z}%"></i><i class="b" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${col(c,x)}"></i>
+   ${r.stale?`<span class="ba"><span class="v" style="left:calc(${z}% + 6px);color:var(--dim)">${fv(x,c.unit,o.dec)} ${stl(r)}</span></span>`:''}<span class="ba"${r.stale?' style="display:none"':''}><i class="z" style="left:${z}%"></i><i class="b" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${col(c,x)}"></i>
    <span class="v" style="${lab};color:${col(c,x)}">${fv(x,c.unit,o.dec)}</span></span>
    ${o.level?`<span class="lv">${fl(r.level,c.key)}</span>`:''}${ex.map((h,j)=>`<span class="xv" style="color:${col(c,exv[j][i])}">${fv(exv[j][i],c.unit)}${spm(r,h,o.ccy)}</span>`).join('')}</div>`}).join('')+'</div>'}
 function pathCfg(c,names,labels,ccy){
@@ -277,7 +281,7 @@ function pathCfg(c,names,labels,ccy){
   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
    plugins:{legend:{display:false},
     tooltip:{...TT,itemSort:(a,b)=>b.raw-a.raw,callbacks:{title:it=>fmtD(P.dates[it[0].dataIndex]),label:x=>` ${x.dataset.label}: ${fv(x.raw,c.unit)}`}}},
-   scales:{x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:12,maxRotation:0,callback:(v,i)=>mon(P.dates[i])}},
+   scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,callback:(v,i)=>i===0||P.dates[i].slice(0,7)!==P.dates[i-1].slice(0,7)?mon(P.dates[i]):null}},
     y:{grid:{color:'#eef0eb'},border:{display:false},ticks:{callback:x=>fv(x,c.unit,0)}}}}}}
 const ccySw=c=>c.ccy?`<span class="lab">Currency</span>${['Local','EUR','CHF'].map(k=>`<button class="tg" data-c="${k}">${k==='Local'?'Local':'In '+k}</button>`).join('')}`:'';
 const srcTxt=(c,ccy,path)=>`Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}. `+
@@ -349,7 +353,7 @@ CL.forEach(c=>{
 function rowHTML(c,i){const r=c.rows[i];
  const ccyRows=c.ccy?['EUR','CHF'].map(k=>`<tr><td>In ${k}</td>${[...FIX,...OPT].map(h=>`<td>${fv(c.ccy[k][r.ticker][h],c.unit)}</td>`).join('')}</tr>`).join(''):'';
  return `<div class="dt"><span class="tag">${c.title}</span><h3>${icon(r.icon)}${r.name}</h3>
- <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p>
+ <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p>${r.stale?`<p class="lead" style="color:#8a4b14"><b>Price not updated since ${fmtD(r.stale)}.</b> The source (${r.ticker}) has not changed since then, so the returns here are not real moves.</p>`:''}
  <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${[...FIX,...OPT].map(h=>`<th>${LAB(h)}</th>`).join('')}</tr>
  <tr><td>${c.ccy?'Local':''}</td>${[...FIX,...OPT].map(h=>`<td style="color:${col(c,r.r[h])}"><b>${fv(r.r[h],c.unit)}${spm(r,h)}</b></td>`).join('')}</tr>${ccyRows}</table>${r.spliced&&c.foot?`<p class="lead" style="font-size:12px">${c.foot}</p>`:''}
  <h5>The year so far</h5><div class="mini"><canvas id="dmini"></canvas></div></div>`}

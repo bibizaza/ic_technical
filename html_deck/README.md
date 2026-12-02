@@ -62,6 +62,13 @@ the spot return (XAU, XAG) before it. The spot prices are in `assets/metal_spot_
 That file stays local (not in git). Without it, gold and silver 3Y / 5Y show "–".
 The real fix is a gold and silver series with a long history in the Bloomberg pull.
 
+## Stale prices
+
+The price file is forward-filled, so a ticker that stops updating keeps its last value.
+When a price has not changed for more than 14 days (`STALE_DAYS` in `perf_data.py`), the
+deck shows "not updated since <date>" next to it and greys its values. On 2026-12-01 this
+is Manganese (IMRU5 Comdty, the September 2025 contract): last real change 12 Sep 2025.
+
 ## Numbers
 
 `perf_data.py` calls the same helpers as the pptx slides (`performance/*_perf.py`), so the

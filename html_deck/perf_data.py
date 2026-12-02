@@ -97,6 +97,29 @@ def _num(x) -> Optional[float]:
     return None if math.isnan(x) or math.isinf(x) else round(x, 4)
 
 
+STALE_DAYS = 14  # no price change for longer than this = flagged in the deck
+
+
+def _last_move(df: pd.DataFrame, ticker: str) -> Optional[str]:
+    """Date of the last real price change. The price file is forward-filled, so a dead
+    ticker keeps its last value: a flat line is the only sign it stopped updating."""
+    if ticker not in df.columns:
+        return None
+    v = df.loc[df[ticker].notna(), ["Date", ticker]]
+    if v.empty:
+        return None
+    ch = v.loc[v[ticker].diff() != 0, "Date"]
+    return _d(ch.iloc[-1])
+
+
+def stale_since(df: pd.DataFrame, ticker: str) -> Optional[str]:
+    """Last change date when the price has been flat for more than STALE_DAYS."""
+    d = _last_move(df, ticker)
+    if d is None or df.empty:
+        return None
+    return d if (df["Date"].max() - pd.Timestamp(d)).days > STALE_DAYS else None
+
+
 def _last(df: pd.DataFrame, ticker: str) -> Optional[float]:
     if ticker not in df.columns:
         return None
@@ -137,7 +160,7 @@ def _table_rows(perf: pd.DataFrame, meta: Dict[str, dict], df: pd.DataFrame, bp:
     for t, m in meta.items():
         r = {h: (_num(perf.loc[t, h]) if t in perf.index else None) for h in BASE}
         r.update(extras(df, t, bp))
-        rows.append({"ticker": t, "level": _last(df, t), "r": r, **m})
+        rows.append({"ticker": t, "level": _last(df, t), "r": r, "stale": stale_since(df, t), **m})
     return rows
 
 
@@ -263,7 +286,7 @@ def credit(excel_path: str, price_mode: str) -> dict:
         r.update(extras(df, t))
         rows.append({"ticker": t, "name": c["name"], "icon": c["flag"],
                      "group": "Investment grade" if c["credit"] == "IG" else "High yield",
-                     "level": _last(df, t), "r": r})
+                     "level": _last(df, t), "r": r, "stale": stale_since(df, t)})
     return {"key": "cb", "title": "Credit", "unit": "%", "sort": False, "rows": rows,
             "paths": ytd_paths(df, {t: c["name"] for t, c in cfg.items()}), "asof": _d(used),
             "note": "Corporate bond total-return indices."}
@@ -290,7 +313,7 @@ def commodities(excel_path: str, price_mode: str) -> dict:
         # same YTD rule as the commodity historical slide: first price of the year
         r["YTD"] = _num((s.iloc[-1] / s.iloc[0] - 1) * 100) if len(ys) >= 2 and len(s) else None
         r.update(extras(df, t))
-        row = {"ticker": t, "level": _last(df, t), "r": r, **mt}
+        row = {"ticker": t, "level": _last(df, t), "r": r, "stale": stale_since(df, t), **mt}
         sp = splice_long(df, t, r)
         if sp:
             row["spliced"] = sp
