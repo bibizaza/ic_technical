@@ -220,3 +220,12 @@ def test_sorted_column_has_no_box():
     t = (HERE / "template.html").read_text()
     assert "outline:2px" not in t and "outline" not in t.split(".pt th.sel")[1].split("\n")[0]
     assert ".pt td.sel{font-weight:600}" in t and "'▲':'▼'" in t
+
+
+def test_rates_bars_and_table_have_no_bp_suffix():
+    """Weekly bars and the Historical table say 'bp' in the header, not after each value."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "change in yield (bp)" in t
+    assert t.count("${fv(x,c.unit,o.dec,true)}") == 2 and "${fv(v,c.unit,undefined,true)}" in t
+    assert "Change in yield, basis points." in t   # the Historical subtitle gives the unit

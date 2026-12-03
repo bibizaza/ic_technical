@@ -165,7 +165,7 @@ const WHEN={'1W':'this week','1M':'over one month','3M':'over three months','6M'
 const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const mon=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{month:'short'});
 const minus=s=>String(s).replace(/-/g,'−');
-const fv=(v,u,d)=>{if(v==null)return '–';const k=d??(u==='bp'?0:1),t=Math.abs(v).toFixed(k),z=+t===0;return (z?'':v>0?'+':'−')+t+(u==='bp'?' bp':'%')};
+const fv=(v,u,d,bare)=>{if(v==null)return '–';const k=d??(u==='bp'?0:1),t=Math.abs(v).toFixed(k),z=+t===0;return (z?'':v>0?'+':'−')+t+(u==='bp'?(bare?'':' bp'):'%')};  /* bare: the header says bp */
 function fl(v,key){if(v==null)return '–';if(key==='rt')return v.toFixed(2)+'%';const a=Math.abs(v);
  return v.toLocaleString('en-US',{maximumFractionDigits:a>=1000?0:a>=10?2:4,minimumFractionDigits:a>=1000?0:a>=10?2:a>=1?4:4})}
 const good=(c,v)=>c.invert?v<0:v>0;
@@ -222,7 +222,7 @@ function tableHTML(c,o={}){
  order.forEach(i=>{const r=c.rows[i];
   if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${c.key==='rt'?icon(r.icon):''}${r.group}</td></tr>`}
   out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${icon(r.icon)}${r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
-   cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel':''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
+   cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel':''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit,undefined,true)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
 function leader(c,h,ccy){const v=vals(c,h,ccy);let b=null;c.rows.forEach((r,i)=>{if(v[i]==null)return;if(!b||(c.invert?v[i]<b.v:v[i]>b.v))b={n:r.name,v:v[i]}});return b}
 function tableTitle(c,x,ccy){const a=leader(c,'12M',ccy),b=leader(c,x,ccy),yrs=x==='3Y'?'three years':'five years',u=c.unit;
@@ -251,8 +251,8 @@ function rankHTML(c,v,o={}){
   const lab=x>=0?`left:calc(${p}% + 6px)`:`right:calc(${100-p}% + 6px)`;
   return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${grp?'':k+1}</span>
    <span class="n">${grp?(r.tenor||r.name):icon(r.icon)+r.name}</span>
-   ${r.stale?`<span class="ba"><span class="v" style="left:calc(${z}% + 6px);color:var(--dim)">${fv(x,c.unit,o.dec)} ${stl(r)}</span></span>`:''}<span class="ba"${r.stale?' style="display:none"':''}><i class="z" style="left:${z}%"></i><i class="b" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${col(c,x)}"></i>
-   <span class="v" style="${lab};color:${col(c,x)}">${fv(x,c.unit,o.dec)}</span></span>
+   ${r.stale?`<span class="ba"><span class="v" style="left:calc(${z}% + 6px);color:var(--dim)">${fv(x,c.unit,o.dec,true)} ${stl(r)}</span></span>`:''}<span class="ba"${r.stale?' style="display:none"':''}><i class="z" style="left:${z}%"></i><i class="b" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${col(c,x)}"></i>
+   <span class="v" style="${lab};color:${col(c,x)}">${fv(x,c.unit,o.dec,true)}</span></span>
    ${o.level?`<span class="lv">${fl(r.level,c.key)}</span>`:''}</div>`}).join('')+'</div>'}
 function pathCfg(c,names){
  const P=c.paths,ser=names||(c.path_default&&c.path_default.length?c.path_default:Object.keys(P.series)),cm=cmap(c);
@@ -273,7 +273,7 @@ CL.forEach(c=>{
  slide('p_'+c.key,label('Performance','Weekly',PDFNAME[c.key]||c.title),`<h2>${c.error?'No data':headline(c,'1W')}</h2>
  <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'By country, in the same order as the pptx.':'Ranked from best to worst.'} Click a name for all periods.</p>
  ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column">
-  <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
+  <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield (bp)':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
   ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt',dec:c.key==='rt'?1:undefined})}</div></div>`}
  <p class="src">${srcTxt(c,'Local',false)}</p>`,'',[String(++pg),c.title+': week']);
 
