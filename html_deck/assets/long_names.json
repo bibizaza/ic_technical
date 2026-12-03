@@ -1,5 +1,5 @@
 {
- "_how": "Full official name per ticker, from Bloomberg (NAME / LONG_COMP_NAME / SECURITY_NAME, pulled 2026-12-03 over blpapi, Parallels VM 10.211.55.3:8194). Futures: name of the current contract + exchange. Manganese: IMR1 Comdty (1st generic, from the 2026-12-03 hand export); IMRU5 Comdty is expired.",
+ "_how": "Full official name per ticker, from Bloomberg (NAME / LONG_COMP_NAME / SECURITY_NAME, pulled 2026-12-03 over blpapi, Parallels VM 10.211.55.3:8194). Futures: name of the current contract + exchange. Manganese: IMR1 Comdty (live 1st generic).",
  "SPX Index": "S&P 500 Index",
  "DAX Index": "Deutsche Boerse AG German Stock Index DAX",
  "SMI Index": "Swiss Market Index",

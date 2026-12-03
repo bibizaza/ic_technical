@@ -20,6 +20,7 @@ def _all_tickers():
     t |= set(corp_bonds_perf.CORP_BOND_CONFIG)
     for cat in commodity_perf.COMMODITY_CATEGORIES:
         t |= {i["ticker"] for i in cat["items"]}
+    t |= set(P.TICKER_BY_NAME.values())   # live tickers the deck uses by name (Manganese: IMR1 Comdty)
     return sorted(t)
 
 
@@ -370,14 +371,12 @@ def test_commodities_weekly_ranks_inside_each_group():
 
 
 def test_manganese_uses_live_imr1(data):
-    """Manganese: the pptx's IMRU5 (Sep 2025 contract) expired; the deck uses IMR1 from the hand export."""
+    """Manganese reads the live 1st generic IMR1 Comdty from the price file, like every other name."""
     from pathlib import Path
     from html_deck import perf_data as P
-    if not Path(P.IMR1_XLSX).exists():
-        pytest.skip("IMR1 export not on this machine")
-    mn = next(r for r in _cls(data, "co")["rows"] if r["name"] == "Manganese")
-    assert mn["ticker"] == "IMR1 Comdty" and mn["replaces"] == "IMRU5 Comdty"
-    s = pd.read_excel(P.IMR1_XLSX, sheet_name="IMR1 Comdty").set_index("Date")["IMR1 Comdty"]
-    assert mn["stale"] is None
-    assert mn["level"] == float(s[s.index <= data["asof"]].iloc[-1])   # last close on or before the price date
-    assert mn["r"]["1W"] is not None and "Manganese" in _cls(data, "co")["paths"]["series"]   # 5Y: the test file is short
+    co = _cls(data, "co")
+    mn = next(r for r in co["rows"] if r["name"] == "Manganese")
+    assert mn["ticker"] == "IMR1 Comdty" and mn["icon"] == "cm_mn"
+    assert mn["r"]["1W"] is not None and "Manganese" in co["paths"]["series"]
+    src = (Path(P.__file__)).read_text()
+    assert "bloomberg_manual" not in src and "read_excel" not in src.split("def commodities", 1)[1].split("def ", 1)[0]

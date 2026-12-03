@@ -85,13 +85,9 @@ The price file is forward-filled, so a ticker that stops updating keeps its last
 When a price has not changed for more than 14 days (`STALE_DAYS` in `perf_data.py`), the
 deck shows "not updated since <date>" next to it and greys its values.
 
-Manganese: the pptx ticker IMRU5 Comdty is the September 2025 contract, expired (stale since
-12 Sep 2025). The deck uses the live 1st generic of the same family, IMR1 Comdty (Zhengzhou
-silicon manganese, ZCE, CNY), from the hand export
-`data/bloomberg_manual/2026-12-03_manganese_IMR1.xlsx` in the Dropbox data folder (`IMR1_XLSX`
-in `perf_data.py`, or `IC_IMR1_XLSX`). The value used on each date is the last close on or before
-it. Without the file, Manganese stays on IMRU5. The figure check skips Manganese for this reason.
-To extend the series, add the new weeks to that file (same sheet and columns).
+Manganese is IMR1 Comdty, the live 1st generic Zhengzhou silicon manganese future (ZCE, CNY),
+read from `master_prices.csv` like every other name. The old dated contract expired in September
+2025, so the 2 Dec 2026 pptx still shows it stale: the figure check skips Manganese for that pptx.
 
 ## Numbers
 

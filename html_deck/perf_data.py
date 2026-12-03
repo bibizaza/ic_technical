@@ -9,9 +9,7 @@ Units: equities, FX, crypto, credit and commodities in percent; rates in basis p
 from __future__ import annotations
 
 import math
-import os
 import traceback
-from pathlib import Path
 from typing import Dict, List, Optional
 
 import pandas as pd
@@ -305,35 +303,15 @@ def credit(excel_path: str, price_mode: str) -> dict:
 # round dot per commodity (colours in build.COMMODITY_DOTS)
 COMMODITY_ICON = {
     "CL1 Comdty": "cm_wti", "CO1 Comdty": "cm_brent", "TTFG1MON OECM Index": "cm_gas",
-    "UXA1 Comdty": "cm_u", "LMY1 Comdty": "cm_li", "IMR1 Comdty": "cm_mn", "IMRU5 Comdty": "cm_mn",
+    "UXA1 Comdty": "cm_u", "LMY1 Comdty": "cm_li", "IMR1 Comdty": "cm_mn",
     "LP1 Comdty": "cm_cu", "CVT1 Comdty": "cm_co", "GCA Comdty": "cm_au", "SIA Comdty": "cm_ag",
     "XPT Comdty": "cm_pt", "XPD Curncy": "cm_pd",
 }
 
-# Manganese: the pptx ticker IMRU5 Comdty is the Sep 2025 contract, expired (so stale). The deck uses
-# the live 1st generic of the same family, IMR1 Comdty (Zhengzhou silicon manganese, ZCE, CNY),
-# from a hand export in the data folder (no Bloomberg call here). Missing file = keep IMRU5.
-IMR1_XLSX = os.environ.get(
-    "IC_IMR1_XLSX",
-    "/Users/larazanella/Library/CloudStorage/Dropbox/Tools_In_Construction/data/bloomberg_manual/2026-12-03_manganese_IMR1.xlsx")
-SUBSTITUTE = {"IMRU5 Comdty": "IMR1 Comdty"}
-
-
-def _add_substitutes(df: pd.DataFrame) -> Dict[str, str]:
-    """Add the IMR1 column to df (value on or before each date, never after: no look-ahead).
-    Returns {old ticker: new ticker} for the substitutes that were added."""
-    done = {}
-    path = Path(IMR1_XLSX)
-    if not path.exists():
-        print(f"WARNING: {path} not found; Manganese stays on the expired IMRU5 Comdty")
-        return done
-    s = pd.read_excel(path, sheet_name="IMR1 Comdty")[["Date", "IMR1 Comdty"]]
-    s["Date"] = pd.to_datetime(s["Date"])
-    s = s.dropna().sort_values("Date")
-    m = pd.merge_asof(df[["Date"]], s, on="Date", direction="backward")
-    df["IMR1 Comdty"] = m["IMR1 Comdty"].astype(float).values
-    done["IMRU5 Comdty"] = "IMR1 Comdty"
-    return done
+# Manganese is the live 1st generic IMR1 Comdty (Zhengzhou silicon manganese, ZCE), a column of
+# master_prices.csv like every other name; the old dated contract expired. The pptx config switches
+# in PR fix/manganese-imr1; until that is merged here, the deck maps the name to the live ticker.
+TICKER_BY_NAME = {"Manganese": "IMR1 Comdty"}
 
 
 def commodities(excel_path: str, price_mode: str) -> dict:
@@ -342,13 +320,11 @@ def commodities(excel_path: str, price_mode: str) -> dict:
     meta, names = {}, {}
     for cat in m.COMMODITY_CATEGORIES:
         for it in cat["items"]:
-            names[it["ticker"]] = it["name"]
-            meta[it["ticker"]] = {"name": it["name"], "group": cat["name"], "icon": COMMODITY_ICON.get(it["ticker"])}
+            t = TICKER_BY_NAME.get(it["name"], it["ticker"])
+            names[t] = it["name"]
+            meta[t] = {"name": it["name"], "group": cat["name"], "icon": COMMODITY_ICON.get(t)}
     ytd_cfg = m.COMMODITY_YTD_CONFIG
     df = m._load_price_data(excel_path, list(names))
-    for old, new in _add_substitutes(df).items():  # same order, new ticker
-        names = {(new if t == old else t): v for t, v in names.items()}
-        meta = {(new if t == old else t): ({**v, "replaces": old} if t == old else v) for t, v in meta.items()}
     df, used = adjust_prices_for_mode(df, price_mode)
     today = df["Date"].max()
     ys = df[df["Date"] >= pd.Timestamp(year=today.year, month=1, day=1)]
@@ -371,7 +347,7 @@ def commodities(excel_path: str, price_mode: str) -> dict:
     return {"key": "co", "foot": foot, "title": "Commodities", "unit": "%", "sort": False, "rows": rows,
             "note": "Energy, green transition and precious metals.",
             "paths": ytd_paths(df, names),
-            "path_default": [c["name"] for t, c in ytd_cfg.items() if SUBSTITUTE.get(t, t) in names or t in names],
+            "path_default": [c["name"] for t, c in ytd_cfg.items() if TICKER_BY_NAME.get(c["name"], t) in names],
             "colors": {c["name"]: c["color"] for c in ytd_cfg.values()}, "asof": _d(used)}
 
 
