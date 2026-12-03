@@ -229,3 +229,14 @@ def test_rates_bars_and_table_have_no_bp_suffix():
     assert "change in yield (bp)" in t
     assert t.count("${fv(x,c.unit,o.dec,true)}") == 2 and "${fv(v,c.unit,undefined,true)}" in t
     assert "Change in yield, basis points." in t   # the Historical subtitle gives the unit
+
+
+def test_no_internal_notes_in_visible_text():
+    """No notes meant for us (pptx order, FX impact view, '(PDF)') in the text the committee sees."""
+    import re
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    visible = re.sub(r"/\*.*?\*/", "", t, flags=re.S)      # code comments are not shown
+    for note in ("pptx", "FX impact view", "Appendix (PDF)"):
+        assert note not in visible, note
+    assert "Show the PDF version" in visible

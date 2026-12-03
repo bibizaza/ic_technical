@@ -271,7 +271,7 @@ let pg=0;
 CL.forEach(c=>{
  /* page 1: this week only, ranked */
  slide('p_'+c.key,label('Performance','Weekly',PDFNAME[c.key]||c.title),`<h2>${c.error?'No data':headline(c,'1W')}</h2>
- <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'By country, in the same order as the pptx.':'Ranked from best to worst.'} Click a name for all periods.</p>
+ <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'':'Ranked from best to worst. '}Click a name for all periods.</p>
  ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column">
   <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield (bp)':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
   ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt',dec:c.key==='rt'?1:undefined})}</div></div>`}
@@ -280,7 +280,7 @@ CL.forEach(c=>{
  /* slide 2: all periods in one table (3Y and 5Y side by side); click a column to rank by it */
  const st={sort:c.key==='rt'?null:'YTD',x:'5Y',ccy:'Local'};  /* rates: pptx order until a column is clicked */
  const t=slide('t_'+c.key,label('Performance','Historical',PDFNAME[c.key]||c.title),`<h2 id="th2_${c.key}"></h2>
- <p class="sub">${c.key==='rt'?'Change in yield, basis points. Up is red. Same order as the pptx. ':c.note?c.note+' ':''}Click a column name to rank by it. 3Y and 5Y are total ${c.unit==='bp'?'changes':'returns'}, not per year.</p>
+ <p class="sub">${c.key==='rt'?'Change in yield, basis points. Up is red. ':c.note?c.note+' ':''}Click a column name to rank by it. 3Y and 5Y are total ${c.unit==='bp'?'changes':'returns'}, not per year.</p>
  ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`${c.ccy?`<div class="tools">${ccySw(c)}</div>`:''}
  <div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column"><div id="tt_${c.key}" style="flex:1;min-height:0;overflow:hidden"></div></div></div>`}
  <p class="src" id="tsrc_${c.key}"></p>`,'',[String(++pg),c.title+': all periods']);
@@ -314,10 +314,10 @@ function closeD(){document.body.classList.remove('open')}
 /* ---------- appendix: the hidden layers, printed in the PDF ---------- */
 const EQ=CL.find(c=>c.key==='eq'&&!c.error);
 if(EQ)slide('ap_ccy',label('Appendix','Equity'),`<h2 style="font-size:calc(var(--u)*28)">Equity returns for a EUR and a CHF investor</h2>
- <p class="sub">Price return plus the currency move. YTD matches the FX impact view.</p>
+ <p class="sub">Price return plus the currency move.</p>
  <div class="body"><div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In EUR</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,{ccy:'EUR'})}</div></div>
  <div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In CHF</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,{ccy:'CHF'})}</div></div></div>
- <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(EQ.asof)}.</p>`,'appx',['A','Appendix (PDF)']);
+ <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(EQ.asof)}.</p>`,'appx',['A','Appendix']);
 document.querySelectorAll('.appx tr.row').forEach(tr=>tr.removeAttribute('onclick'));
 document.querySelectorAll('.slide h2').forEach(fitH);
 
