@@ -127,6 +127,27 @@ body.open .drawer{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}b
 .stl{display:inline-block;margin-left:calc(var(--u)*6);padding:0 calc(var(--u)*5);border-radius:calc(var(--u)*4);background:#f6e7d3;color:#8a4b14;font-size:.68em;font-weight:700;vertical-align:.1em;white-space:nowrap}
 tr.stale td:not(:first-child),.rr.stale .lv{opacity:.45}
 .pt tr.stale td:first-child{white-space:normal;overflow:visible}.pt tr.stale td:first-child .stl{display:table;margin:calc(var(--u)*2) 0 0}
+/* technical: in a nutshell (one table, three groups) */
+.fitbox{flex:1;min-height:0;overflow:hidden}
+.pt.ns td{padding-top:calc(var(--u)*.8);padding-bottom:calc(var(--u)*.8);line-height:1.2}
+.pt.ns th.cn{width:15%}.pt.ns th.c-dm{width:15%}.pt.ns th.c-sp{width:13%}.pt.ns th.c-lw{width:10%}.pt.ns th.c-rsi{width:7%}.pt.ns th.c-50{width:9%}.pt.ns th.c-cap{width:11%}.pt.ns th.c-ou{width:20%;text-align:right;padding-right:calc(var(--u)*30)}
+.pt.ns td.ou{text-align:right}.pt.ns td.cap{color:var(--text-2)}
+.pt.ns .ic,.pt.ns .ic.fl{width:calc(var(--u)*17);height:calc(var(--u)*17)}
+.pt.ns tr.grp td{padding-top:calc(var(--u)*6);padding-bottom:calc(var(--u)*1)}
+.dmb{display:inline-block;width:calc(var(--u)*90);height:calc(var(--u)*7);border-radius:99px;background:var(--track);vertical-align:.08em;margin-right:calc(var(--u)*10);overflow:hidden}
+.dmb i{display:block;height:100%;border-radius:99px}
+.dmv{display:inline-block;min-width:calc(var(--u)*22);font-weight:700}
+.spk{width:calc(var(--u)*110);height:calc(var(--u)*18);vertical-align:middle;overflow:visible}
+.pill{display:inline-block;min-width:calc(var(--u)*78);text-align:center;font-size:calc(var(--u)*11.5);font-weight:700;padding:calc(var(--u)*1) calc(var(--u)*8);border-radius:99px;line-height:1.3}
+.was{font-size:calc(var(--u)*11.5);font-weight:600;color:var(--dim)}.was+.arr{color:var(--dim);margin:0 calc(var(--u)*5)}
+.dt .pill{font-size:12px;padding:2px 10px;min-width:0}
+.wk{font-weight:600}.wk.flat{color:var(--dim)}
+/* technical: equity year to date, labels at the right end of the lines */
+.ytd{flex:1;min-height:0;display:flex}
+.ytd .chartbox{flex:1}
+.ylabs{position:relative;flex:none;width:calc(var(--u)*170)}
+.ylab{position:absolute;left:calc(var(--u)*6);transform:translateY(-50%);white-space:nowrap;font-size:calc(var(--u)*12.5);font-weight:700;padding:calc(var(--u)*1.5) calc(var(--u)*7);border-radius:calc(var(--u)*5);border:1px solid;cursor:pointer;user-select:none;transition:opacity .12s}
+.ylab.dim{opacity:.3}.ylab.off{opacity:.35;text-decoration:line-through}
 /* appendix: printed in the PDF only */
 .appx{display:none}body.pdfview .appx{display:block}
 /* appendix: two 11-column tables side by side, so a slightly smaller type and tighter cells */
@@ -152,7 +173,9 @@ body.present .exitfs{display:block}
  <div class="brand"><img src="__CREST__" alt=""><div><b>Technical Update</b></div></div>
  <h4>Performance</h4>
  <div id="nav"></div>
- <div class="help">Each asset class has two pages: this week, then all periods. Click a name for its detail. Press F for full screen.</div>
+ <h4>Technical</h4>
+ <div id="nav2"></div>
+ <div class="help">Each asset class has two pages: this week, then all periods. Technical: scores and outlook, then equities this year. Click a name for its detail. Press F for full screen.</div>
  <div class="btns">
   <button class="btn solid" id="present">Present full screen (F)</button>
   <button class="btn" id="pdfview">Show the PDF version</button>
@@ -208,7 +231,7 @@ function slide(id,section,inner,cls='',nav){
  pageNo++;const s=document.createElement('section');s.className='slide '+cls;s.id=id;
  s.innerHTML=`<div class="in"><div class="top"><img src="${CREST}" alt=""><b>${section}</b><span class="pg">${pageNo}</span></div>${inner}</div>`;
  $('#main').appendChild(s);
- if(nav)$('#nav').insertAdjacentHTML('beforeend',`<a href="#${id}" class="${cls.includes('appx')?'apnav':''}" ${cls.includes('appx')?'style="display:none"':''}><span>${nav[0]}</span>${nav[1]}</a>`);
+ if(nav)$(nav[2]||'#nav').insertAdjacentHTML('beforeend',`<a href="#${id}" class="${cls.includes('appx')?'apnav':''}" ${cls.includes('appx')?'style="display:none"':''}><span>${nav[0]}</span>${nav[1]}</a>`);
  return s}
 function fitH(el){el.style.fontSize=el.textContent.length>66?'calc(var(--u)*28)':''}
 function mk(canvas,cfg){const c=new Chart(canvas,cfg);charts.push(c);return c}
@@ -349,6 +372,106 @@ function openRow(k,i){const c=CL.find(x=>x.key===k),r=c.rows[i];$('#dbody').inne
  cfg.options.scales.x.ticks.font=f;cfg.options.scales.y.ticks.font=f;cfg.data.datasets.forEach(d=>{d.borderColor='#252d2a';d.borderWidth=2.2;d.fill={target:{value:0}};d.backgroundColor='#97752c22'});
  dmini=new Chart($('#dmini'),cfg)}
 function closeD(){document.body.classList.remove('open')}
+
+/* ---------- technical: in a nutshell ---------- */
+/* outlook colours of the pptx nutshell slide: pill background, pill text, bar */
+const OUT={Bullish:['#DCFCE7','#166534','#22C55E'],Constructive:['#ECFCCB','#3F6212','#84CC16'],Neutral:['#FEF9C3','#854D0E','#EAB308'],Cautious:['#FFEDD5','#C2410C','#F97316'],Bearish:['#FEE2E2','#DC2626','#EF4444']};
+const band=v=>v>=70?'Bullish':v>=55?'Constructive':v>=45?'Neutral':v>=30?'Cautious':'Bearish';  /* same bands as the pptx */
+const pill=o=>o&&OUT[o]?`<span class="pill" style="background:${OUT[o][0]};color:${OUT[o][1]}">${o}</span>`:'–';
+const TX=D.tech||{error:'no technical data in this build'};
+function spark(h){const p=(h||[]).filter(e=>e.dmas!=null).slice(-8);if(p.length<2)return '–';
+ const W=110,Hh=18,x=i=>3+i*(W-6)/(p.length-1),y=v=>Hh-2-v/100*(Hh-4),e=p[p.length-1];
+ return `<svg class="spk" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="#dfe3dc" stroke-dasharray="2 2"/>`+
+  `<polyline points="${p.map((q,i)=>x(i).toFixed(1)+','+y(q.dmas).toFixed(1)).join(' ')}" fill="none" stroke="#6b756e" stroke-width="1.4" stroke-linejoin="round"/>`+
+  `<circle cx="${x(p.length-1).toFixed(1)}" cy="${y(e.dmas).toFixed(1)}" r="2.6" fill="${OUT[band(e.dmas)][2]}"/></svg>`}
+function wk(r){if(!r.prev||r.prev.dmas==null||r.dmas==null)return '<span class="wk flat">–</span>';const d=r.dmas-r.prev.dmas;
+ return d>0?`<span class="wk up">▲ +${d}</span>`:d<0?`<span class="wk dn">▼ −${-d}</span>`:'<span class="wk flat">–</span>'}
+const rsiC=v=>v==null?'':v<30?'up':v>70?'dn':'';  /* oversold green, overbought red, like the pptx */
+function nsHTML(){
+ let out=`<table class="pt ns"><tr><th class="cn">Name</th><th class="c-dm">DMAS</th><th class="c-sp">Last 8 weeks</th><th class="c-lw">vs last week</th><th class="c-rsi">RSI</th><th class="c-50">vs 50d</th><th class="c-cap">Mkt cap ($)</th><th class="c-ou">Outlook</th></tr>`;
+ TX.groups.forEach((G,g)=>{out+=`<tr class="grp"><td colspan="8">${G.title}</td></tr>`;
+  G.rows.forEach((r,i)=>{if(r.missing){out+=`<tr class="row stale"><td>${icon(r.icon)}${r.name}</td><td colspan="7" style="text-align:left;color:var(--dim)">not in history.json</td></tr>`;return}
+   const ch=r.prev&&r.prev.outlook&&r.prev.outlook!==r.outlook;
+   out+=`<tr class="row" onclick="openTech(${g},${i})"><td>${icon(r.icon)}${r.name}</td>`+
+    `<td><span class="dmb"><i style="width:${Math.max(2,r.dmas??0)}%;background:${OUT[band(r.dmas??0)][2]}"></i></span><span class="dmv" style="color:${OUT[band(r.dmas??0)][1]}">${r.dmas??'–'}</span></td>`+
+    `<td>${spark(r.hist)}</td><td>${wk(r)}</td><td class="${rsiC(r.rsi)}">${r.rsi??'–'}</td>`+
+    `<td class="${r.vs50==null?'':r.vs50>0?'up':r.vs50<0?'dn':''}">${fv(r.vs50,'%')}</td><td class="cap">${r.cap||'—'}</td>`+
+    `<td class="ou">${ch?`<span class="was">${r.prev.outlook}</span><span class="arr">→</span>`:''}${pill(r.outlook)}</td></tr>`})});
+ return out+'</table>'}
+function nsTitle(){const rs=TX.groups.flatMap(G=>G.rows).filter(r=>!r.missing),N=rs.length,cnt=o=>rs.filter(r=>r.outlook===o);
+ const bu=cnt('Bullish'),be=cnt('Bearish'),list=a=>a.length>1?a.slice(0,-1).map(r=>r.name).join(', ')+' and '+a[a.length-1].name:a[0].name;
+ if(!bu.length)return `No market is Bullish; ${be.length} of ${N} are Bearish`;
+ if(bu.length<=3)return `Only ${list(bu)} ${bu.length>1?'are':'is'} Bullish; ${be.length} of ${N} markets are Bearish`;
+ return `${bu.length} of ${N} markets are Bullish, ${be.length} Bearish`}
+function nsSub(){const ch=TX.groups.flatMap(G=>G.rows).filter(r=>r.prev&&r.prev.outlook&&r.outlook&&r.prev.outlook!==r.outlook);
+ const RK=['Bearish','Cautious','Neutral','Constructive','Bullish'],up=ch.filter(r=>RK.indexOf(r.outlook)>RK.indexOf(r.prev.outlook)).length;
+ /* one line only: name the changes when there are 3 or less, else count them (the arrows are in the table) */
+ return (!ch.length?'No outlook changed this week. ':ch.length<=3?`Outlook changed this week: ${ch.map(r=>`${r.name} ${r.prev.outlook} → ${r.outlook}`).join(', ')}. `:
+  `Outlook changed this week for ${ch.length} markets: ${up} up, ${ch.length-up} down (arrows in the Outlook column). `)+'Click a name for its history.'}
+let pgT=pg;
+slide('tx_ns',label('Technical','In a Nutshell'),TX.error?`<h2>No data</h2><div class="err">This slide has no data: ${TX.error}</div>`:`<h2>${nsTitle()}</h2>
+ <p class="sub">${nsSub()}</p>
+ <div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column"><div class="fitbox" id="nsbox">${nsHTML()}</div></div></div>
+ <p class="src">Source: Bloomberg, Herculis Partners. Scores of ${fmtD(TX.asof)}, compared with ${TX.prev?fmtD(TX.prev):'–'}. DMAS = average of the technical and momentum scores (0 to 100). RSI under 30 green (oversold), over 70 red. Crypto market caps are not in the offline data.</p>`,'',[String(++pgT),'In a nutshell','#nav2']);
+
+/* detail panel: DMAS since February, the outlook of each week, technical and momentum scores */
+const BANDS=[[0,30,'Bearish'],[30,45,'Cautious'],[45,55,'Neutral'],[55,70,'Constructive'],[70,100,'Bullish']];
+const bandsPlugin={id:'bands',beforeDraw(ch){const {ctx,chartArea:a,scales:{y}}=ch;ctx.save();
+ BANDS.forEach(([lo,hi,o])=>{const t=y.getPixelForValue(hi),b=y.getPixelForValue(lo);ctx.fillStyle=OUT[o][0]+'b3';ctx.fillRect(a.left,t,a.right-a.left,b-t)});ctx.restore()}};
+function openTech(g,i){const G=TX.groups[g],r=G.rows[i],p=r.prev||{};
+ const cell=(v,u)=>v==null?'–':u?fv(v,'%'):v;
+ $('#dbody').innerHTML=`<div class="dt"><div class="hd"><span class="tag">Technical · ${G.title}</span><h3>${icon(r.icon)}${r.name}</h3>
+ <p class="lead">Outlook ${pill(r.outlook)} · DMAS <b>${r.dmas??'–'}</b>. Week of ${fmtD(r.date)}.</p></div>
+ <h5>Scores</h5><table><tr><th></th><th>DMAS</th><th>Technical score</th><th>Momentum score</th><th>RSI</th><th>vs 50d</th><th>Outlook</th></tr>
+ <tr><td>This week</td><td><b>${cell(r.dmas)}</b></td><td>${cell(r.tech)}</td><td>${cell(r.mom)}</td><td>${cell(r.rsi)}</td><td>${cell(r.vs50,1)}</td><td>${pill(r.outlook)}</td></tr>
+ ${r.prev?`<tr><td>Last week</td><td>${cell(p.dmas)}</td><td>${cell(p.tech)}</td><td>${cell(p.mom)}</td><td>${cell(p.rsi)}</td><td>${cell(p.vs50,1)}</td><td>${pill(p.outlook)}</td></tr>`:''}</table>
+ <p class="note">DMAS is the average of the technical and the momentum score. Colour bands: the outlook for each DMAS level (under 30 Bearish, 30 to 44 Cautious, 45 to 54 Neutral, 55 to 69 Constructive, 70 and over Bullish).</p>
+ <h5>DMAS each week since ${mon(r.hist[0].d)} ${r.hist[0].d.slice(0,4)}</h5><div class="mini"><canvas id="dmini"></canvas></div></div>`;
+ document.body.classList.add('open');if(dmini)dmini.destroy();
+ const H=r.hist,f={size:14};
+ dmini=new Chart($('#dmini'),{type:'line',data:{labels:H.map(e=>e.d),datasets:[
+  {label:'DMAS',data:H.map(e=>e.dmas),borderColor:'#252d2a',borderWidth:2.6,pointRadius:2.5,pointBackgroundColor:H.map(e=>OUT[e.o]?OUT[e.o][2]:'#252d2a'),pointBorderWidth:0},
+  {label:'Technical score',data:H.map(e=>e.tech),borderColor:'#97752c',borderWidth:1.5,borderDash:[5,4],pointRadius:0},
+  {label:'Momentum score',data:H.map(e=>e.mom),borderColor:'#4f7bb5',borderWidth:1.5,borderDash:[2,3],pointRadius:0}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:22,boxHeight:2,font:f}},
+    tooltip:{...TT,callbacks:{title:it=>`Week of ${fmtD(H[it[0].dataIndex].d)} · ${H[it[0].dataIndex].o}`,label:x=>` ${x.dataset.label}: ${x.raw??'–'}`}}},
+   scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,font:f,callback:(v,k)=>k===0||H[k].d.slice(0,7)!==H[k-1].d.slice(0,7)?mon(H[k].d):null}},
+    y:{min:0,max:100,grid:{color:'#00000010'},border:{display:false},ticks:{stepSize:10,font:f}}}},plugins:[bandsPlugin]})}
+
+/* ---------- technical: equity year to date ---------- */
+const EQY=CL.find(c=>c.key==='eq'&&!c.error);
+if(EQY){const P=EQY.paths,cm=cmap(EQY),names=Object.keys(P.series);
+ const lastV=n=>{const s=P.series[n];for(let k=s.length-1;k>=0;k--)if(s[k]!=null)return s[k];return null};
+ const rs=names.map(n=>({n,v:lastV(n)})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v),hi=rs[0],lo=rs[rs.length-1];
+ const yr=P.dates.length?P.dates[P.dates.length-1].slice(0,4):'';
+ const ys=slide('tx_ytd',label('Technical','Equity','Year to date'),`<h2>${hi.n} leads (${fv(hi.v,'%')}), ${lo.n} lags (${fv(lo.v,'%')}) this year</h2>
+ <p class="sub">Change since the ${+yr-1} close, in local currency. Hover a line or a name to bring it forward. Click a name to hide or show its line.</p>
+ <div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column"><div class="ytd"><div class="chartbox"><canvas id="ytdc"></canvas></div><div class="ylabs" id="ylabs">${
+  rs.map(x=>{const k=names.indexOf(x.n),c=cm[x.n];return `<span class="ylab" data-k="${k}" style="color:color-mix(in srgb,${c} 78%,#000);background:${c}1f;border-color:${c}66">${x.n}: ${fv(x.v,'%')}</span>`}).join('')}</div></div></div></div>
+ <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(EQY.asof)}. Price return in local currency, daily closes.</p>`,'',[String(++pgT),'Equity: year to date','#nav2']);
+ let foc=null;
+ /* labels at the right end of each line; pushed apart so they never overlap */
+ const place=ch=>{const box=$('#ylabs'),y=ch.scales.y,L=[...box.querySelectorAll('.ylab')];if(!L.length||!y)return;
+  const top=ch.chartArea.top,bot=ch.chartArea.bottom,hgt=L[0].offsetHeight,gap=hgt+3;
+  const it=L.map(el=>({el,t:y.getPixelForValue(lastV(names[+el.dataset.k]))})).sort((a,b)=>a.t-b.t);
+  it.forEach((o,k)=>{o.t=Math.max(o.t,top+hgt/2,k?it[k-1].t+gap:-1e9)});
+  for(let k=it.length-1;k>=0;k--)o2(k);function o2(k){const o=it[k];o.t=Math.min(o.t,bot-hgt/2,k<it.length-1?it[k+1].t-gap:1e9)}
+  it.forEach(o=>o.el.style.top=o.t+'px')};
+ const ych=mk($('#ytdc'),{type:'line',data:{labels:P.dates,datasets:names.map(n=>({label:n,data:P.series[n],borderColor:cm[n],borderWidth:1.8,pointRadius:0,pointHoverRadius:0,spanGaps:true}))},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   onHover:(e,els,ch)=>{const el=ch.getElementsAtEventForMode(e,'nearest',{intersect:false,axis:'xy'},false);setFoc(el.length?el[0].datasetIndex:null)},
+   plugins:{legend:{display:false},tooltip:{...TT,itemSort:(a,b)=>b.raw-a.raw,callbacks:{title:it=>fmtD(P.dates[it[0].dataIndex]),label:x=>` ${x.dataset.label}: ${fv(x.raw,'%')}`}}},
+   scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,callback:(v,k)=>k===0||P.dates[k].slice(0,7)!==P.dates[k-1].slice(0,7)?mon(P.dates[k]):null}},
+    y:{grid:{color:c=>c.tick&&c.tick.value===0?'#8a938c':'#eef0eb',lineWidth:c=>c.tick&&c.tick.value===0?1.4:1},border:{display:false},ticks:{callback:x=>fv(x,'%',0)}}}},
+  plugins:[{id:'ylabs',afterDraw:place}]});
+ function setFoc(k){if(k===foc)return;foc=k;
+  ych.data.datasets.forEach((d,i)=>{const c=cm[d.label];d.borderColor=k==null||i===k?c:c+'2e';d.borderWidth=i===k?3.4:1.8;d.order=i===k?-1:0});ych.update('none');
+  $('#ylabs').querySelectorAll('.ylab').forEach(el=>el.classList.toggle('dim',k!=null&&+el.dataset.k!==k))}
+ $('#ytdc').addEventListener('mouseleave',()=>setFoc(null));
+ $('#ylabs').querySelectorAll('.ylab').forEach(el=>{const k=+el.dataset.k;
+  el.onmouseenter=()=>setFoc(k);el.onmouseleave=()=>setFoc(null);
+  el.onclick=()=>{const on=!ych.isDatasetVisible(k);ych.setDatasetVisibility(k,on);el.classList.toggle('off',!on);ych.update('none')}})}
 
 /* ---------- appendix: the hidden layers, printed in the PDF ---------- */
 const EQ=CL.find(c=>c.key==='eq'&&!c.error);

@@ -337,6 +337,7 @@ def test_no_name_is_cut(data, tmp_path, font):
     """Every name on every slide fits its column (no '…'), with Inter and with a system-font fallback (Arial)."""
     from html_deck.build import render_html, check_names, add_long_names
     add_long_names(data)
+    data["tech"] = _tech(tmp_path)   # the Technical slides are checked too (table fits, labels apart)
     html = tmp_path / "deck.html"
     html.write_text(render_html(data), encoding="utf-8")
     assert check_names(html, extra_css=font) == []
@@ -380,3 +381,89 @@ def test_manganese_uses_live_imr1(data):
     assert mn["r"]["1W"] is not None and "Manganese" in co["paths"]["series"]
     src = (Path(P.__file__)).read_text()
     assert "bloomberg_manual" not in src and "read_excel" not in src.split("def commodities", 1)[1].split("def ", 1)[0]
+
+
+# --------------------------------------------------------------------------- technical section
+def _history(tmp_path, change_dax_on_shared_day=False):
+    """A small history.json like the pptx writes: one entry a week (Tuesdays), a few extra
+    mid-week entries, and the DAX split over two keys ("Dax" until 17 Mar, "DAX" from 17 Mar)."""
+    import json
+    from html_deck import tech_data as T
+    rng = np.random.default_rng(3)
+    days = [d.strftime("%Y-%m-%d") for d in pd.date_range("2026-02-10", "2026-12-01", freq="W-TUE")]
+    days += ["2026-02-26", "2026-02-27", "2026-03-25"]   # extra mid-week runs, as in the real file
+    h = {}
+    for _, _, rows in T.GROUPS:
+        for _, keys, _, _ in rows:
+            ent = []
+            for d in sorted(days):
+                t, m = int(rng.integers(0, 101)), int(rng.integers(0, 101))
+                ent.append({"date": d, "dmas": round((t + m) / 2), "technical_score": t, "momentum_score": m,
+                            "rsi": int(rng.integers(20, 80)), "price_vs_50ma_pct": round(float(rng.normal(0, 5)), 1)})
+            for e in ent:
+                e["rating"] = T.outlook(e["dmas"])
+            if keys == ["Dax", "DAX"]:
+                h["Dax"] = [e for e in ent if e["date"] <= "2026-03-17"]
+                h["DAX"] = [dict(e) for e in ent if e["date"] >= "2026-03-17"]
+                if change_dax_on_shared_day:
+                    h["DAX"][0]["dmas"] = 99
+            else:
+                h[keys[0]] = ent
+    path = tmp_path / "history.json"
+    path.write_text(json.dumps(h))
+    return path
+
+
+def _tech(tmp_path):
+    from html_deck.tech_data import nutshell
+    return nutshell(_history(tmp_path), "2026-12-01")
+
+
+def test_outlook_bands_match_the_pptx():
+    from html_deck.tech_data import outlook
+    assert [outlook(v) for v in (100, 70, 69, 55, 54, 45, 44, 30, 29, 0)] == [
+        "Bullish", "Bullish", "Constructive", "Constructive", "Neutral", "Neutral", "Cautious", "Cautious", "Bearish", "Bearish"]
+
+
+def test_nutshell_rows_in_pptx_order(tmp_path):
+    t = _tech(tmp_path)
+    assert [g["title"] for g in t["groups"]] == ["Equity", "Commodity", "Crypto"]
+    assert [len(g["rows"]) for g in t["groups"]] == [9, 6, 5]
+    assert [r["name"] for r in t["groups"][0]["rows"]][:3] == ["S&P 500", "CSI 300", "Nikkei 225"]
+    assert not any(r.get("missing") for g in t["groups"] for r in g["rows"])
+
+
+def test_nutshell_this_week_and_last_week(tmp_path):
+    t = _tech(tmp_path)
+    assert (t["asof"], t["prev"]) == ("2026-12-01", "2026-11-24")
+    r = t["groups"][0]["rows"][0]
+    assert r["hist"][-1]["d"] == "2026-12-01" and r["prev"]["date"] == "2026-11-24"
+    assert r["dmas"] == r["hist"][-1]["dmas"] and r["prev"]["dmas"] == r["hist"][-2]["dmas"]
+    weeks = [pd.Timestamp(e["d"]).isocalendar()[:2] for e in r["hist"]]
+    assert len(weeks) == len(set(weeks))   # one entry a week (extra mid-week runs dropped)
+    assert r["hist"][0]["d"] == "2026-02-10"
+
+
+def test_dax_two_keys_merged_dax_wins(tmp_path):
+    from html_deck.tech_data import nutshell
+    t = nutshell(_history(tmp_path, change_dax_on_shared_day=True), "2026-12-01")
+    dax = next(r for r in t["groups"][0]["rows"] if r["name"] == "Dax")
+    d = {e["d"]: e["dmas"] for e in dax["hist"]}
+    assert "2026-02-10" in d and "2026-12-01" in d    # old key before March, new key after
+    assert d["2026-03-17"] == 99                       # shared date: "DAX" wins
+
+
+def test_technical_section_in_template():
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "<h4>Technical</h4>" in t and 'id="nav2"' in t
+    assert "slide('tx_ns'" in t and "slide('tx_ytd'" in t
+    assert "label('Technical','In a Nutshell')" in t and "label('Technical','Equity','Year to date')" in t
+    assert "function openTech" in t   # a click on a nutshell name opens its DMAS history
+
+
+def test_equity_ytd_lines_end_on_the_ytd_return(data):
+    eq = _cls(data, "eq")
+    for r in eq["rows"]:
+        s = [x for x in eq["paths"]["series"][r["name"]] if x is not None]
+        assert abs(s[-1] - r["r"]["YTD"]) < 0.01, r["name"]

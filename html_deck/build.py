@@ -171,6 +171,16 @@ NAME_CHECK_JS = """() => {
       bad.push(el.closest('section').id + ': ' + txt.trim()); };
   document.querySelectorAll('.rr .n').forEach(n => fits(n, n.innerText));
   document.querySelectorAll('.pt tr.row:not(.stale) td').forEach(td => fits(td, td.innerText));  // names and values
+  // a table that must fit its card in full (Technical: In a Nutshell)
+  document.querySelectorAll('.fitbox').forEach(b => { if (b.offsetHeight && b.scrollHeight > b.clientHeight + 1)
+    bad.push(b.closest('section').id + ': table taller than its card'); });
+  // line-end labels (Technical: Equity YTD): inside their column, never on top of each other
+  document.querySelectorAll('.ylabs').forEach(box => { if (!box.offsetHeight) return;
+    const id = box.closest('section').id, br = box.getBoundingClientRect();
+    const L = [...box.querySelectorAll('.ylab')].map(e => ({t: e.innerText, r: e.getBoundingClientRect()})).sort((a, b) => a.r.top - b.r.top);
+    L.forEach((x, k) => {
+      if (x.r.right > br.right + 1 || x.r.top < br.top - 1 || x.r.bottom > br.bottom + 1) bad.push(id + ': label outside its column: ' + x.t);
+      if (k && x.r.top < L[k - 1].r.bottom - 0.5) bad.push(id + ': labels overlap: ' + L[k - 1].t + ' / ' + x.t); }); });
   return bad; }"""
 
 
@@ -221,6 +231,18 @@ def render_pdf(html_path: Path, pdf_path: Path) -> None:
         b.close()
 
 
+def technical(history: Path, asof: str, xlsx: Path, excel) -> dict:
+    """The Technical section data (history.json scores). A failure is shown on the slide, not hidden."""
+    from html_deck.tech_data import nutshell
+
+    if not history.exists():
+        return {"error": f"{history.name} not found in {history.parent}"}
+    try:
+        return nutshell(history, asof, str(xlsx), str(excel))
+    except Exception as e:  # noqa: BLE001 - surface, do not hide
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
 def default_asof(csv: Path, today: date | None = None) -> date:
     """Last price date before today. Today's row is skipped: during the day it holds
     intraday prices with blanks, and the pptx uses the previous close."""
@@ -253,6 +275,7 @@ def main(argv=None) -> int:
     excel = create_temp_excel_from_csv(csv, xlsx, asof)
     try:
         data = build_performance_data(str(excel), a.price_mode)
+        data["tech"] = technical(dropbox / "history.json", data["asof"] or asof.isoformat(), xlsx, excel)
     finally:
         Path(excel).unlink(missing_ok=True)
 
@@ -260,6 +283,9 @@ def main(argv=None) -> int:
     if no_full:
         print(f"{len(no_full)} names have no full name in {LONG_NAMES.name} (panel shows the ticker only)")
     failed = [c["title"] for c in data["classes"] if c.get("error")]
+    if data["tech"].get("error"):
+        failed.append("Technical")
+        print(f"ERROR Technical: {data['tech']['error']}")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     stem = f"IC_Technical_Performance_{data['asof'] or asof}"
@@ -272,11 +298,11 @@ def main(argv=None) -> int:
         print(f"PDF   {pdf_path}")
     cut = check_names(html_path)
     if cut:
-        print("ERROR: these names do not fit their column (they would be cut):")
+        print("ERROR: these names, tables or labels do not fit (they would be cut or overlap):")
         for x in cut:
             print("   ", x)
         return 1
-    print("Names: every name shows in full (1280x720, 1440x900, full screen, PDF)")
+    print("Names: every name shows in full; the nutshell table fits; YTD labels do not overlap (1280x720, 1440x900, full screen, PDF)")
     if failed:
         print(f"WARNING: no data for {', '.join(failed)} (see the error above). The slide says so.")
         return 1

@@ -60,13 +60,40 @@ Credit names drop "Corp" (the banner already says Credit). To see a slide bigger
 | Credit | weekly, historical | |
 | Commodities | weekly, historical | |
 
+## Technical section
+
+Two slides after Performance (side menu group TECHNICAL); a third (KAIROS S&P 500 gauge) comes later.
+
+1. **In a Nutshell**: one table, 20 names in three groups (Equity, Commodity, Crypto) in the pptx order.
+   Columns: DMAS (value and a bar in the outlook colour), the last 8 weeks of DMAS (small line),
+   the change since last week (▲ / ▼), RSI, price vs 50-day average, market cap, outlook
+   ("Bearish → Cautious" when it changed). Click a name: DMAS every week since February,
+   the outlook of each week on hover, and the technical and momentum scores.
+2. **Equity | Year to date**: one line per index (the 9 equities), change since the last close
+   of the previous year. Labels at the right end, pushed apart so they never overlap.
+   Hover a line or a label to bring it forward; click a label to hide or show its line.
+
+Data (`tech_data.py`): the scores come from `history.json` in the Dropbox `ic` folder, which the pptx
+technical slides write each week. Nothing is recomputed. "This week" is the last entry up to the
+price date; "last week" is the last entry at least 5 days before it (like `pipeline/assemble.py`).
+One entry per week is kept (the last of each week); mid-week reruns are dropped.
+The DAX is under two keys: "Dax" until 17 Mar 2026 and "DAX" after. They are merged; on a shared
+date "DAX" wins. Outlook bands (same as the pptx): 70+ Bullish, 55 Constructive, 45 Neutral,
+30 Cautious, under 30 Bearish.
+Market caps: equities from the `market_cap` sheet of `ic_file.xlsx`, precious metals as reserves x
+spot price (both from `market_compass/technical_slide`). Oil, copper and crypto show "—"
+(crypto caps come from the CoinMarketCap API in the pptx; the deck makes no web call).
+The YTD lines are the equity YTD lines of the performance part.
+
+The build also fails if the nutshell table is taller than its card, or if two YTD labels overlap.
+
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
 No name is ever cut ("…"): on each slide the name column is measured in the browser and fits
 its longest name (any font, any size). The build fails if a name or a table value does not fit
 its cell at 1280x720, 1440x900, full screen or in the PDF (`check_names` in `build.py`).
 
-The PDF prints the 12 pages as they open (local currency), then one appendix page with the equity returns in EUR and CHF.
+The PDF prints the 14 pages as they open (local currency), then one appendix page with the equity returns in EUR and CHF.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
 (`extras()` in `perf_data.py`). Names with a short history (Swiss rates, some coins)
