@@ -173,7 +173,7 @@ def test_two_pages_per_class_no_popup():
     from html_deck.build import HERE
     t = (HERE / "template.html").read_text()
     assert "· Year to date" not in t and "'y_'+c.key" not in t
-    assert "· This week" in t and "· All periods" in t
+    assert "slide('p_'+c.key" in t and "slide('t_'+c.key" in t   # week + all periods
     assert "Enlarge" not in t and "openLB" not in t and "enlarge" not in t
     assert "function openRow" in t   # a click on a name still opens the detail panel
 
@@ -203,3 +203,12 @@ def test_date_only_in_source_lines():
     t = (HERE / "template.html").read_text()
     assert 'class="meta"' not in t and 'id="cdate"' not in t
     assert "Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}" in t
+
+
+def test_banner_label_replaces_eyebrow():
+    """Banner reads 'Performance | Weekly | Equity' (PDF names); no gold line above the title."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "eyebrow" not in t
+    assert "label('Performance','Weekly'" in t and "label('Performance','Historical'" in t
+    assert "eq:'Equity'" in t and "fx:'Currency'" in t

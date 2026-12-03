@@ -30,9 +30,10 @@ main{margin-left:232px;padding:24px 32px 60px;display:flex;flex-direction:column
 .top{display:flex;align-items:center;gap:calc(var(--u)*16);margin:calc(var(--u)*-34) calc(var(--u)*-48) 0;padding:calc(var(--u)*12) calc(var(--u)*48);
  background:linear-gradient(90deg,#ffffffc4 0%,#ffffff80 45%,#ffffff00 80%),var(--marble) 50% 52%/cover #f8f8f5;border-bottom:2px solid #b99b54}
 .top img{width:calc(var(--u)*72);height:calc(var(--u)*72);display:block}
-.top b{font-family:Georgia,'Times New Roman',serif;font-size:calc(var(--u)*28);color:#303934;font-weight:400;letter-spacing:-.01em}
+.top b{font-family:Georgia,'Times New Roman',serif;font-size:calc(var(--u)*28);color:#303934;font-weight:400;letter-spacing:-.01em;white-space:nowrap}
 .top .pg{color:#5f6a63;font-size:calc(var(--u)*13);margin-left:auto}
-.eyebrow{font-size:calc(var(--u)*12);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:calc(var(--u)*18)}
+.top .sep{font-style:normal;color:#c2a868;margin:0 calc(var(--u)*12);font-weight:300}
+.top+h2{margin-top:calc(var(--u)*24)}
 h2{font-size:calc(var(--u)*34);font-weight:700;letter-spacing:-.025em;line-height:1.12;margin-top:calc(var(--u)*6)}
 .sub{font-size:calc(var(--u)*16);color:var(--text-2);margin-top:calc(var(--u)*7);line-height:1.35;max-width:calc(var(--u)*1120)}
 .body{flex:1;min-height:0;margin-top:calc(var(--u)*12);display:flex;gap:calc(var(--u)*20)}
@@ -199,6 +200,8 @@ function headline(c,h,ccy){
  return `${hi.n} leads (${fv(hi.v,u)}), ${lo.n} lags (${fv(lo.v,u)}) ${w}`}
 
 const CL=D.classes;
+const PDFNAME={eq:'Equity',rt:'Rates',cb:'Credit',co:'Commodities',fx:'Currency',cr:'Crypto'};
+const SEP='<i class="sep">|</i>',label=(...p)=>p.join(SEP);
 
 /* ---------- one slide for each asset class ---------- */
 /* ---------- the all-periods table (slide 2) ---------- */
@@ -266,7 +269,7 @@ const srcTxt=(c,ccy,path)=>`Source: Bloomberg, Herculis Partners. Prices to ${fm
 let pg=0;
 CL.forEach(c=>{
  /* page 1: this week only, ranked */
- slide('p_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title} · This week</p><h2>${c.error?'No data':headline(c,'1W')}</h2>
+ slide('p_'+c.key,label('Performance','Weekly',PDFNAME[c.key]||c.title),`<h2>${c.error?'No data':headline(c,'1W')}</h2>
  <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'By country, in the same order as the pptx.':'Ranked from best to worst.'} Click a name for all periods.</p>
  ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column">
   <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
@@ -275,7 +278,7 @@ CL.forEach(c=>{
 
  /* slide 2: all periods in one table (3Y and 5Y side by side); click a column to rank by it */
  const st={sort:c.key==='rt'?null:'YTD',x:'5Y',ccy:'Local'};  /* rates: pptx order until a column is clicked */
- const t=slide('t_'+c.key,'Performance',`<p class="eyebrow">Performance · ${c.title} · All periods</p><h2 id="th2_${c.key}"></h2>
+ const t=slide('t_'+c.key,label('Performance','Historical',PDFNAME[c.key]||c.title),`<h2 id="th2_${c.key}"></h2>
  <p class="sub">${c.key==='rt'?'Change in yield, basis points. Up is red. Same order as the pptx. ':c.note?c.note+' ':''}Click a column name to rank by it. 3Y and 5Y are total ${c.unit==='bp'?'changes':'returns'}, not per year.</p>
  ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`${c.ccy?`<div class="tools">${ccySw(c)}</div>`:''}
  <div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column"><div id="tt_${c.key}" style="flex:1;min-height:0;overflow:hidden"></div></div></div>`}
@@ -309,7 +312,7 @@ function closeD(){document.body.classList.remove('open')}
 
 /* ---------- appendix: the hidden layers, printed in the PDF ---------- */
 const EQ=CL.find(c=>c.key==='eq'&&!c.error);
-if(EQ)slide('ap_ccy','Appendix',`<p class="eyebrow">Appendix · Equities</p><h2 style="font-size:calc(var(--u)*28)">Equity returns for a EUR and a CHF investor</h2>
+if(EQ)slide('ap_ccy',label('Appendix','Equity'),`<h2 style="font-size:calc(var(--u)*28)">Equity returns for a EUR and a CHF investor</h2>
  <p class="sub">Price return plus the currency move. YTD matches the FX impact view.</p>
  <div class="body"><div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In EUR</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,{ccy:'EUR'})}</div></div>
  <div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In CHF</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,{ccy:'CHF'})}</div></div></div>
