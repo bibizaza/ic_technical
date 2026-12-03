@@ -98,13 +98,13 @@ body.open .drawer{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}b
 .dt .note{font-size:12.5px;color:var(--muted);margin-top:6px}
 .mini{position:relative;flex:1;min-height:220px}
 /* ranking rows */
-.rkh{display:grid;grid-template-columns:calc(var(--u)*26) calc(var(--u)*230) 1fr calc(var(--u)*100);gap:calc(var(--u)*8);padding:0 calc(var(--u)*6) calc(var(--u)*4);font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;border-bottom:1px solid var(--line)}
+.rkh{display:grid;grid-template-columns:calc(var(--u)*26) var(--nw,calc(var(--u)*230)) 1fr calc(var(--u)*100);gap:calc(var(--u)*8);padding:0 calc(var(--u)*6) calc(var(--u)*4);font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;border-bottom:1px solid var(--line)}
 .rkh span:nth-child(3){text-align:center}.rkh span:nth-child(4){text-align:right}
 .rk{display:flex;flex-direction:column;flex:1;min-height:0}
 /* few rows (9 or less): rows grow to fill the card, a little gap, bars a little thicker */
 .rk.roomy{gap:calc(var(--u)*4);padding-top:calc(var(--u)*4)}.rk.roomy .rr{max-height:calc(var(--u)*80)}
 .rk.roomy .rr .ba{height:min(80%,calc(var(--u)*40))}.rk.roomy .rr .n{font-size:calc(var(--u)*16)}.rk.roomy .rr .ba .v{font-size:calc(var(--u)*15)}
-.rr{display:grid;grid-template-columns:calc(var(--u)*26) calc(var(--u)*230) 1fr calc(var(--u)*100);align-items:center;gap:calc(var(--u)*8);flex:1;max-height:calc(var(--u)*50);cursor:pointer;border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*6)}
+.rr{display:grid;grid-template-columns:calc(var(--u)*26) var(--nw,calc(var(--u)*230)) 1fr calc(var(--u)*100);align-items:center;gap:calc(var(--u)*8);flex:1;max-height:calc(var(--u)*50);cursor:pointer;border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*6)}
 .rk.narrow .rr{grid-template-columns:calc(var(--u)*20) calc(var(--u)*165) 1fr}
 .rr:hover{background:var(--gold-soft)}
 .rr .k{color:var(--dim);font-size:calc(var(--u)*12);text-align:right;font-variant-numeric:tabular-nums}
@@ -235,7 +235,7 @@ function tableHTML(c,o={}){
  let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}${RT?' bycty':''}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
  order.forEach(i=>{const r=c.rows[i];
   if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${RT?`<span class="rgl">${icon(r.icon)}${r.group}</span>`:r.group}</td></tr>`}
-  out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${RT?(r.tenor||r.name):icon(r.icon)+r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
+  out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${RT?(r.tenor||r.name):icon(r.icon)+(r.region||r.name)}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
    cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel':''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit,undefined,true)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
 function leader(c,h,ccy){const v=vals(c,h,ccy);let b=null;c.rows.forEach((r,i)=>{if(v[i]==null)return;if(!b||(c.invert?v[i]<b.v:v[i]>b.v))b={n:r.name,v:v[i]}});return b}
@@ -264,7 +264,7 @@ function rankHTML(c,v,o={}){
   let g='';if(grp&&r.group!==last){last=r.group;g=`<div class="rg">${icon(r.icon)}${r.group}</div>`}
   const lab=x>=0?`left:calc(${p}% + 6px)`:`right:calc(${100-p}% + 6px)`;
   return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${grp?'':k+1}</span>
-   <span class="n">${grp?(r.tenor||r.name):icon(r.icon)+r.name}</span>
+   <span class="n">${grp?(r.tenor||r.name):icon(r.icon)+(r.label||r.name)}</span>
    ${r.stale?`<span class="ba"><span class="v" style="left:calc(${z}% + 6px);color:var(--dim)">${fv(x,c.unit,o.dec,true)} ${stl(r)}</span></span>`:''}<span class="ba"${r.stale?' style="display:none"':''}><i class="z" style="left:${z}%"></i><i class="b" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${col(c,x)}"></i>
    <span class="v" style="${lab};color:${col(c,x)}">${fv(x,c.unit,o.dec,true)}</span></span>
    ${o.level?`<span class="lv">${fl(r.level,c.key)}</span>`:''}</div>`}).join('')+'</div>'}
@@ -286,7 +286,7 @@ CL.forEach(c=>{
  /* page 1: this week only, ranked */
  slide('p_'+c.key,label('Performance','Weekly',PDFNAME[c.key]||c.title),`<h2>${c.error?'No data':headline(c,'1W')}</h2>
  <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'':'Ranked from best to worst. '}Click a name for all periods.</p>
- ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column">
+ ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column${c.rows.some(r=>(r.label||'').length>22)?';--nw:calc(var(--u)*330)':''}">
   <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield (bp)':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
   ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt',dec:c.key==='rt'?1:undefined})}</div></div>`}
  <p class="src">${srcTxt(c,'Local',false)}</p>`,'',[String(++pg),c.title+': week']);
@@ -313,7 +313,7 @@ CL.forEach(c=>{
 /* ---------- detail panel for one name ---------- */
 function rowHTML(c,i){const r=c.rows[i];
  const ccyRows=c.ccy?['EUR','CHF'].map(k=>`<tr><td>In ${k}</td>${[...FIX,...OPT].map(h=>`<td>${fv(c.ccy[k][r.ticker][h],c.unit)}</td>`).join('')}</tr>`).join(''):'';
- return `<div class="dt"><div class="hd"><span class="tag">${c.title}</span><h3>${icon(r.icon)}${r.name}</h3>
+ return `<div class="dt"><div class="hd"><span class="tag">${c.title}</span><h3>${icon(r.icon)}${r.label||r.name}</h3>
  <p class="idn">${r.full?r.full+' · ':''}${r.ticker}${r.spliced?' (older years: spot)':''}</p>
  <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p></div>${r.stale?`<p class="lead warn"><b>Price not updated since ${fmtD(r.stale)}.</b> The source price has not changed since then, so the returns here are not real moves.</p>`:''}
  <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${[...FIX,...OPT].map(h=>`<th>${LAB(h)}</th>`).join('')}</tr>

@@ -269,6 +269,10 @@ def credit(excel_path: str, price_mode: str) -> dict:
     cfg = m.CORP_BOND_CONFIG
     # the banner already says Credit: "US IG Corp" -> "US IG"
     short = {t: c["name"].removesuffix(" Corp") for t, c in cfg.items()}
+    # full names for the weekly ranking and the detail panel title ("US – Inv. Grade");
+    # the historical table sits under IG / HY group lines, so it shows the region only
+    region = {"EM": "Emerging Markets", "US": "US", "EUR": "Euro", "CHF": "Swiss"}
+    grade = {"IG": "Inv. Grade", "HY": "High Yield"}
     df = m._load_price_data(excel_path, list(cfg))
     df, used = adjust_prices_for_mode(df, price_mode)
     today = df["Date"].max()
@@ -285,7 +289,9 @@ def credit(excel_path: str, price_mode: str) -> dict:
             if len(s) and s.iloc[-1] and not v.empty:
                 r["YTD"] = _num((v[t].iloc[-1] - s.iloc[-1]) / s.iloc[-1] * 100)
         r.update(extras(df, t))
-        rows.append({"ticker": t, "name": short[t], "icon": c["flag"],
+        reg = region[short[t].split()[0]]
+        rows.append({"ticker": t, "name": short[t], "label": f"{reg} – {grade[c['credit']]}", "region": reg,
+                     "icon": c["flag"],
                      "group": "Investment grade" if c["credit"] == "IG" else "High yield",
                      "level": _last(df, t), "r": r, "stale": stale_since(df, t)})
     return {"key": "cb", "title": "Credit", "unit": "%", "sort": False, "rows": rows,

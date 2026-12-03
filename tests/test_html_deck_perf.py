@@ -315,3 +315,16 @@ def test_detail_panel_shows_ticker_line(data):
     missing = add_long_names(data)
     n = sum(len(c["rows"]) for c in data["classes"])
     assert len(missing) + sum(1 for c in data["classes"] for r in c["rows"] if r.get("full")) == n
+
+
+def test_credit_full_and_region_names(data):
+    """Weekly ranking and panel title use the full name; the historical table (under IG / HY lines)
+    shows the region only; the headline keeps the short name."""
+    by = {r["name"]: r for r in _cls(data, "cb")["rows"]}
+    assert by["EM HY"]["label"] == "Emerging Markets – High Yield" and by["EM HY"]["region"] == "Emerging Markets"
+    assert by["CHF IG"]["label"] == "Swiss – Inv. Grade" and by["CHF IG"]["region"] == "Swiss"
+    assert by["US IG"]["label"] == "US – Inv. Grade" and by["EUR HY"]["region"] == "Euro"
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "icon(r.icon)+(r.region||r.name)" in t and "icon(r.icon)+(r.label||r.name)" in t
+    assert "<h3>${icon(r.icon)}${r.label||r.name}</h3>" in t
