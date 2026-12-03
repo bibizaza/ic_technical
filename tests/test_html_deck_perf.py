@@ -195,3 +195,11 @@ def test_crest_is_transparent_outside_the_circle():
     r = np.hypot(xx + .5 - n / 2, yy + .5 - n / 2)
     assert a[..., 3][r > n / 2 + 0.5].max() == 0      # no shadow ring
     assert (a[..., 3][r < n / 2 - 1] == 255).all()    # the crest itself is solid
+
+
+def test_date_only_in_source_lines():
+    """No 'Prices to' label in the banner or the side menu; the source line keeps the date."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert 'class="meta"' not in t and 'id="cdate"' not in t
+    assert "Source: Bloomberg, Herculis Partners. Prices to ${fmtD(c.asof)}" in t

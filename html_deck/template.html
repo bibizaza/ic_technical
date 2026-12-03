@@ -13,7 +13,7 @@ button{font:inherit;cursor:pointer}
 .side{position:fixed;left:0;top:0;bottom:0;width:232px;background:#fff;border-right:1px solid var(--line);padding:22px 18px;display:flex;flex-direction:column;gap:6px;z-index:5;overflow:auto}
 .brand{display:flex;align-items:center;gap:12px;margin:-22px -18px 6px;padding:18px;background:linear-gradient(90deg,#ffffffb0,#ffffff60),var(--marble) 30% 50%/cover #f8f8f5;border-bottom:2px solid #b99b54}
 .brand img{width:64px;height:64px;display:block}
-.brand b{display:block;font-family:Georgia,serif;font-weight:400;font-size:18px;color:#303934}.brand small{font-size:12px;color:#4c5850}
+.brand b{display:block;font-family:Georgia,serif;font-weight:400;font-size:18px;color:#303934}
 .side h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
 .side a{display:flex;gap:8px;font-size:13.5px;color:var(--text-2);text-decoration:none;padding:6px 8px;border-radius:6px}
 .side a span{color:var(--dim);width:16px;text-align:right}
@@ -31,8 +31,7 @@ main{margin-left:232px;padding:24px 32px 60px;display:flex;flex-direction:column
  background:linear-gradient(90deg,#ffffffc4 0%,#ffffff80 45%,#ffffff00 80%),var(--marble) 50% 52%/cover #f8f8f5;border-bottom:2px solid #b99b54}
 .top img{width:calc(var(--u)*72);height:calc(var(--u)*72);display:block}
 .top b{font-family:Georgia,'Times New Roman',serif;font-size:calc(var(--u)*28);color:#303934;font-weight:400;letter-spacing:-.01em}
-.top .meta{margin-left:auto;color:#4c5850;font-size:calc(var(--u)*13);font-weight:500}
-.top .pg{color:#5f6a63;font-size:calc(var(--u)*13);margin-left:calc(var(--u)*16)}
+.top .pg{color:#5f6a63;font-size:calc(var(--u)*13);margin-left:auto}
 .eyebrow{font-size:calc(var(--u)*12);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:calc(var(--u)*18)}
 h2{font-size:calc(var(--u)*34);font-weight:700;letter-spacing:-.025em;line-height:1.12;margin-top:calc(var(--u)*6)}
 .sub{font-size:calc(var(--u)*16);color:var(--text-2);margin-top:calc(var(--u)*7);line-height:1.35;max-width:calc(var(--u)*1120)}
@@ -130,7 +129,7 @@ body.present .exitfs{display:block}
 </style></head>
 <body>
 <nav class="side">
- <div class="brand"><img src="__CREST__" alt=""><div><b>Technical Update</b><small id="cdate"></small></div></div>
+ <div class="brand"><img src="__CREST__" alt=""><div><b>Technical Update</b></div></div>
  <h4>Performance</h4>
  <div id="nav"></div>
  <div class="help">Each asset class has two pages: this week, then all periods. Click a name for its detail. Press F for full screen.</div>
@@ -171,11 +170,10 @@ const good=(c,v)=>c.invert?v<0:v>0;
 const col=(c,v)=>v==null?'#c9cdc6':Math.abs(v)<0.05?'#8a938c':good(c,v)?GREEN:RED;  /* 0.0 = no move: grey */
 function heat(c,v,max){if(v==null||!max)return '';const t=Math.min(1,Math.abs(v)/max);const g=good(c,v);
  return `background:rgba(${g?'40,116,81':'167,73,80'},${(.06+.38*t).toFixed(2)})`}
-$('#cdate').textContent='Prices to '+fmtD(D.asof);
 let pageNo=0;
 function slide(id,section,inner,cls='',nav){
  pageNo++;const s=document.createElement('section');s.className='slide '+cls;s.id=id;
- s.innerHTML=`<div class="in"><div class="top"><img src="${CREST}" alt=""><b>${section}</b><span class="meta">Prices to ${fmtD(D.asof)}</span><span class="pg">${pageNo}</span></div>${inner}</div>`;
+ s.innerHTML=`<div class="in"><div class="top"><img src="${CREST}" alt=""><b>${section}</b><span class="pg">${pageNo}</span></div>${inner}</div>`;
  $('#main').appendChild(s);
  if(nav)$('#nav').insertAdjacentHTML('beforeend',`<a href="#${id}" class="${cls.includes('appx')?'apnav':''}" ${cls.includes('appx')?'style="display:none"':''}><span>${nav[0]}</span>${nav[1]}</a>`);
  return s}
