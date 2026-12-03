@@ -251,3 +251,19 @@ def test_no_ticker_names_in_notes():
     foot = src[src.index("foot = (\"* Gold"):].split("return", 1)[0]
     for tk in ("GCA", "SIA", "XAU", "XAG", "Comdty"):
         assert tk not in foot, tk
+
+
+def test_rates_table_grouped_by_country_like_weekly():
+    """Historical Rates: one flag + country line per group; rows show only the maturity."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "${RT?(r.tenor||r.name):icon(r.icon)+r.name}" in t     # row label: 2Y / 10Y / 30Y
+    assert "<span class=\"rgl\">${icon(r.icon)}${r.group}</span>" in t  # group line: flag + country
+    assert ".pt.bycty tr.grp td{border-top:1px solid var(--line)" in t   # thin line between groups
+
+
+def test_rates_tenor_and_full_name(data):
+    """Every rates row keeps the full name (detail panel title) and its maturity (table label)."""
+    for r in _cls(data, "rt")["rows"]:
+        assert r["tenor"] in ("2Y", "10Y", "30Y")
+        assert r["name"].endswith(" " + r["tenor"]) and r["name"] != r["tenor"]

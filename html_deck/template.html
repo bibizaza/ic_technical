@@ -65,6 +65,9 @@ table{border-collapse:collapse;width:100%}
 .pt th.sel,.pt th.srt.sel:hover{color:var(--text);font-weight:800}.pt th.sel .ar{font-size:.85em;margin-left:calc(var(--u)*3)}.pt td.sel{font-weight:600}
 .pt tr.row{cursor:pointer}.pt tr.row:hover td{background-image:linear-gradient(#f4eedf80,#f4eedf80)}
 .pt tr.grp td{font-size:calc(var(--u)*10.5);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700;padding-top:calc(var(--u)*7);border-top:none;text-align:left}
+/* rates table: like the weekly slide, one flag + country line per group, a thin line between groups, no line between maturities */
+.pt.bycty td{border-top:none}.pt.bycty tr.grp td{border-top:1px solid var(--line);font-size:calc(var(--u)*11);padding-top:calc(var(--u)*5);padding-bottom:calc(var(--u)*1)}
+.pt.bycty .rgl{display:inline-flex;align-items:center;gap:calc(var(--u)*6)}.pt.bycty .rgl .ic{width:calc(var(--u)*20);height:calc(var(--u)*14);object-fit:cover;margin:0;vertical-align:0}
 .ic{width:calc(var(--u)*17);height:calc(var(--u)*17);object-fit:contain;vertical-align:-.2em;margin-right:calc(var(--u)*6);border-radius:2px}
 .cc{display:inline-block;font-size:.72em;color:var(--dim);font-weight:600;margin-left:calc(var(--u)*5)}
 /* detail panel: a large centred panel; the year-so-far chart takes most of it */
@@ -213,15 +216,16 @@ function tableHTML(c,o={}){
  const val=(r,k)=>ccyOn?c.ccy[ccy][r.ticker][k]:r.r[k];
  const cols=[...FIX,...OPT],mx={};cols.forEach(k=>mx[k]=Math.max(0,...c.rows.map(r=>Math.abs(val(r,k)??0))));
  const order=c.rows.map((r,i)=>i);
- if(sort)order.sort((a,b)=>{const ga=c.rows[a].group||'',gb=c.rows[b].group||'';if(ga!==gb)return 0;
-  const va=val(c.rows[a],sort),vb=val(c.rows[b],sort);if(va==null)return 1;if(vb==null)return -1;return c.invert?va-vb:vb-va});
- // keep groups together, in their first-seen order
- if(sort&&c.rows.some(r=>r.group)){const gs=[...new Set(c.rows.map(r=>r.group))];order.sort((a,b)=>gs.indexOf(c.rows[a].group)-gs.indexOf(c.rows[b].group))}
+ // sort inside each group; the groups stay together, in their first-seen order
+ const gs=[...new Set(c.rows.map(r=>r.group||''))];
+ if(sort)order.sort((a,b)=>{const g=gs.indexOf(c.rows[a].group||'')-gs.indexOf(c.rows[b].group||'');if(g)return g;
+  const va=val(c.rows[a],sort),vb=val(c.rows[b],sort);if(va==null&&vb==null)return a-b;if(va==null)return 1;if(vb==null)return -1;return (c.invert?va-vb:vb-va)||a-b});
+ const RT=c.key==='rt';  /* rates: grouped by country like the weekly slide (flag + country line, rows show the maturity) */
  const th=k=>`<th class="${k===sort?'sel ':''}${o.live?'srt':''}" data-k="${k}">${LAB(k)}${k===sort&&o.live?`<span class="ar">${c.invert?'▲':'▼'}</span>`:''}</th>`;
- let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
+ let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}${RT?' bycty':''}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
  order.forEach(i=>{const r=c.rows[i];
-  if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${c.key==='rt'?icon(r.icon):''}${r.group}</td></tr>`}
-  out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${icon(r.icon)}${r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
+  if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${RT?`<span class="rgl">${icon(r.icon)}${r.group}</span>`:r.group}</td></tr>`}
+  out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${RT?(r.tenor||r.name):icon(r.icon)+r.name}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
    cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel':''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit,undefined,true)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
 function leader(c,h,ccy){const v=vals(c,h,ccy);let b=null;c.rows.forEach((r,i)=>{if(v[i]==null)return;if(!b||(c.invert?v[i]<b.v:v[i]>b.v))b={n:r.name,v:v[i]}});return b}
