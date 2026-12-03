@@ -62,7 +62,7 @@ Credit names drop "Corp" (the banner already says Credit). To see a slide bigger
 
 ## Technical section
 
-Two slides after Performance (side menu group TECHNICAL); a third (KAIROS S&P 500 gauge) comes later.
+Three slides after Performance (side menu group TECHNICAL).
 
 1. **In a Nutshell**: one table, 20 names in three groups (Equity, Commodity, Crypto) in the pptx order.
    Columns: DMAS (value and a bar in the outlook colour), the last 8 weeks of DMAS (small line),
@@ -72,6 +72,11 @@ Two slides after Performance (side menu group TECHNICAL); a third (KAIROS S&P 50
 2. **Equity | Year to date**: one line per index (the 9 equities), change since the last close
    of the previous year. Labels at the right end, pushed apart so they never overlap.
    Hover a line or a label to bring it forward; click a label to hide or show its line.
+
+3. **Equity | S&P 500 gauge (KAIROS)**: today's KAIROS weight on a 0-100% bar (no-trade zone and
+   target), what would make it trade (volatility levels, the cash rule), the two keys (trend, earnings
+   revisions) and the stress light, the S&P 500 with the weight since Jan 2025 (trade dates marked),
+   and the track record this year with the last 3 trades.
 
 Data (`tech_data.py`): the scores come from `history.json` in the Dropbox `ic` folder, which the pptx
 technical slides write each week. Nothing is recomputed. "This week" is the last entry up to the
@@ -85,7 +90,17 @@ spot price (both from `market_compass/technical_slide`). Oil, copper and crypto 
 (crypto caps come from the CoinMarketCap API in the pptx; the deck makes no web call).
 The YTD lines are the equity YTD lines of the performance part.
 
-The build also fails if the nutshell table is taller than its card, or if two YTD labels overlap.
+KAIROS (`kairos_data.py`) reads the files of the KAIROS daily job in the Dropbox `kairos/daily` folder
+(or `KAIROS_DIR`); it never runs the job or changes its rules (locked, spec 11e). The deck shows KAIROS
+on the deck date: the series and trades are cut there, and the day's figures come from that date's row
+of `signals_history.csv`. The trade levels use the formula copied from `research/us_gauge/kairos_email.py`
+(branch of the us-gauge work): from a held weight w, cut to w - 10 points above a volatility of
+15% / (w - 7.5 points), raise to w + 10 points below 15% / (w + 7.5 points). The track record is not in the
+csv: it comes from the newest `kairos_us.json` (main or `test/`) dated on or before the deck date, and the
+slide names that date.
+
+The build also fails if the nutshell table is taller than its card, if two YTD labels overlap,
+or if text does not fit a KAIROS card.
 
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
@@ -93,7 +108,7 @@ No name is ever cut ("…"): on each slide the name column is measured in the br
 its longest name (any font, any size). The build fails if a name or a table value does not fit
 its cell at 1280x720, 1440x900, full screen or in the PDF (`check_names` in `build.py`).
 
-The PDF prints the 14 pages as they open (local currency), then one appendix page with the equity returns in EUR and CHF.
+The PDF prints the 15 pages as they open (local currency), then one appendix page with the equity returns in EUR and CHF.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
 (`extras()` in `perf_data.py`). Names with a short history (Swiss rates, some coins)

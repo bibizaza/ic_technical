@@ -338,6 +338,7 @@ def test_no_name_is_cut(data, tmp_path, font):
     from html_deck.build import render_html, check_names, add_long_names
     add_long_names(data)
     data["tech"] = _tech(tmp_path)   # the Technical slides are checked too (table fits, labels apart)
+    data["kairos"] = _kairos(tmp_path)
     html = tmp_path / "deck.html"
     html.write_text(render_html(data), encoding="utf-8")
     assert check_names(html, extra_css=font) == []
@@ -467,3 +468,69 @@ def test_equity_ytd_lines_end_on_the_ytd_return(data):
     for r in eq["rows"]:
         s = [x for x in eq["paths"]["series"][r["name"]] if x is not None]
         assert abs(s[-1] - r["r"]["YTD"]) < 0.01, r["name"]
+
+
+# --------------------------------------------------------------------------- KAIROS gauge
+def _kairos_dir(tmp_path, last="2026-12-02"):
+    """A small copy of the KAIROS daily folder: json (newer than the deck date), csv, and an older json."""
+    import json
+    days = [d.strftime("%Y-%m-%d") for d in pd.bdate_range("2025-01-02", last)]
+    w = [0.95 if d < "2026-11-24" else 0.5 for d in days]
+    trades = [{"signal": "2026-11-05", "trade": "2026-11-06", "frm": 1.0, "to": 0.75},
+              {"signal": "2026-11-16", "trade": "2026-11-17", "frm": 0.75, "to": 0.65},
+              {"signal": "2026-11-23", "trade": "2026-11-24", "frm": 0.65, "to": 0.5},
+              {"signal": "2026-12-02", "trade": "2026-12-03", "frm": 0.5, "to": 0.4}]   # after the deck date
+    perf = {"since": "2026-01-02", "ytd_model": 0.07, "ytd_spx": 0.09, "dd_model": -0.095, "dd_spx": -0.115}
+    j = {"asof": last, "dates": days, "px": [6000 + k for k in range(len(days))], "w": w, "tgt": w,
+         "trades": trades, "now": {}, "perf": perf}
+    d = tmp_path / "kairos"
+    (d / "test").mkdir(parents=True, exist_ok=True)
+    (d / "kairos_us.json").write_text(json.dumps(j))
+    (d / "test/kairos_us.json").write_text(json.dumps({**j, "asof": "2026-11-30", "perf": {**perf, "ytd_model": 0.064}}))
+    (d / "signals_history.csv").write_text(
+        "date,held,target,target_raw,sigma21,dmas,rev_z,canary,trade,written\n"
+        "2026-11-30,0.5,0.45,0.472,0.3177,23.0,0.6264,0.5,,x\n"
+        "2026-12-01,0.5,0.5,0.4776,0.31405,28.0,0.7148,0.0,,x\n"
+        "2026-12-02,0.5,0.4,0.37,0.40,25.0,-0.2,0.0,0.4,x\n")
+    return d
+
+
+def _kairos(tmp_path):
+    from html_deck.kairos_data import kairos
+    return kairos(_kairos_dir(tmp_path), "2026-12-01")
+
+
+def test_kairos_trade_levels_same_as_kairos_email():
+    """Copied from research/us_gauge/kairos_email.py: 50% held -> 40% above 35.3%, 60% below 26.1%."""
+    from html_deck.kairos_data import trade_levels
+    L = trade_levels(0.5)
+    assert (L["cut_to"], L["raise_to"]) == (0.4, 0.6)
+    assert round(L["cut_above"] * 100, 1) == 35.3 and round(L["raise_below"] * 100, 1) == 26.1
+    assert trade_levels(1.0)["raise_to"] is None and trade_levels(0.1)["cut_to"] is None
+    assert trade_levels(0.0) == {"cut_to": None, "cut_above": None, "raise_to": None, "raise_below": None}
+
+
+def test_kairos_cut_at_the_deck_date(tmp_path):
+    k = _kairos(tmp_path)
+    assert k["asof"] == "2026-12-01" and k["dates"][-1] == "2026-12-01"
+    assert len(k["px"]) == len(k["w"]) == len(k["dates"])
+    n = k["now"]
+    assert (n["held"], n["target"], n["sigma21"], n["dmas"], n["rev_z"]) == (0.5, 0.5, 0.31405, 28.0, 0.7148)
+    assert n["light"] == "Red" and k["new"] is None
+    assert [t["trade"] for t in k["trades"]][-1] == "2026-11-24"   # the 3 Dec trade is not shown
+    assert k["perf"]["asof"] == "2026-11-30" and k["perf"]["ytd_model"] == 0.064   # newest file not after the deck date
+
+
+def test_kairos_new_signal_on_the_deck_date(tmp_path):
+    from html_deck.kairos_data import kairos
+    k = kairos(_kairos_dir(tmp_path), "2026-12-02")
+    assert k["new"]["to"] == 0.4 and k["now"]["after"] == 0.4 and k["levels"]["cut_to"] == 0.3
+
+
+def test_kairos_slide_in_template():
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "slide('tx_kairos'" in t and "label('Technical','Equity','S&amp;P 500 gauge (KAIROS)')" in t
+    assert "Model signal for discussion, not advice" in t
+    i, j = t.index("slide('tx_ytd'"), t.index("kairosSlide();")
+    assert i < j   # right after Equity: year to date

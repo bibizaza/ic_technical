@@ -148,6 +148,43 @@ tr.stale td:not(:first-child),.rr.stale .lv{opacity:.45}
 .ylabs{position:relative;flex:none;width:calc(var(--u)*170)}
 .ylab{position:absolute;left:calc(var(--u)*6);transform:translateY(-50%);white-space:nowrap;font-size:calc(var(--u)*12.5);font-weight:700;padding:calc(var(--u)*1.5) calc(var(--u)*7);border-radius:calc(var(--u)*5);border:1px solid;cursor:pointer;user-select:none;transition:opacity .12s}
 .ylab.dim{opacity:.3}.ylab.off{opacity:.35;text-decoration:line-through}
+/* technical: KAIROS S&P 500 gauge */
+.kcol{flex:none;width:calc(var(--u)*440);display:flex;flex-direction:column;gap:calc(var(--u)*12);min-height:0}
+.kcol2{flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*12);min-width:0;min-height:0}
+.kcol .card,.kcol2 .card{overflow:hidden}
+.kh{font-size:calc(var(--u)*10.5);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:calc(var(--u)*4)}
+.kbig{display:flex;align-items:baseline;gap:calc(var(--u)*10);line-height:1.05}
+.kbig b{font-size:calc(var(--u)*44);font-weight:800;letter-spacing:-.02em}
+.kbig .st{font-size:calc(var(--u)*12);font-weight:800;letter-spacing:.08em;padding:calc(var(--u)*2) calc(var(--u)*9);border-radius:99px;align-self:center}
+.kbig .sp2{font-size:calc(var(--u)*14);color:var(--text-2)}
+.kzl{position:relative;height:calc(var(--u)*16);margin-top:calc(var(--u)*8);font-size:calc(var(--u)*10.5);font-weight:700;color:var(--gold-ink);letter-spacing:.06em;text-transform:uppercase}
+.kzl span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.kbar{position:relative;height:calc(var(--u)*14);border-radius:99px;background:var(--track)}
+.kbar .kf{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--gold-line)}
+.kbar .kz{position:absolute;top:calc(var(--u)*-4);bottom:calc(var(--u)*-4);border:1.5px dashed var(--gold-ink);border-radius:calc(var(--u)*4);background:#ffffff59}
+.kbar .kt{position:absolute;top:calc(var(--u)*-6);bottom:calc(var(--u)*-6);width:calc(var(--u)*3);margin-left:calc(var(--u)*-1.5);background:var(--text);border-radius:2px}
+.ksc{position:relative;height:calc(var(--u)*16);margin-top:calc(var(--u)*6);font-size:calc(var(--u)*11);color:var(--dim)}
+.ksc span{position:absolute;transform:translateX(-50%);white-space:nowrap}.ksc span:first-child{transform:none}.ksc span:last-child{transform:translateX(-100%)}
+.ksc .tg2{color:var(--text);font-weight:700}
+.ktx{font-size:calc(var(--u)*12.5);color:var(--text-2);line-height:1.4;margin-top:calc(var(--u)*6)}
+.krow{display:flex;gap:calc(var(--u)*10);padding:calc(var(--u)*6) 0;border-top:1px solid var(--line)}.krow:first-of-type{border-top:none;padding-top:0}
+.krow .ri{flex:none;width:calc(var(--u)*22);height:calc(var(--u)*22);border-radius:50%;color:#fff;font-size:calc(var(--u)*12);font-weight:800;display:flex;align-items:center;justify-content:center}
+.krow b.t{display:block;font-size:calc(var(--u)*13.5)}
+.krow .d{font-size:calc(var(--u)*12);color:var(--text-2);line-height:1.38}
+.kkeys{display:flex;gap:calc(var(--u)*8);margin-top:calc(var(--u)*4)}
+.kkey{flex:1;border:1px solid var(--line);border-radius:calc(var(--u)*8);padding:calc(var(--u)*5) calc(var(--u)*8)}
+.kkey .n{font-size:calc(var(--u)*11);color:var(--dim)}
+.kkey .v{font-size:calc(var(--u)*19);font-weight:800;display:flex;align-items:center;gap:calc(var(--u)*7)}
+.kkey .r{font-size:calc(var(--u)*10.5);color:var(--dim)}
+.onoff{font-size:calc(var(--u)*10.5);font-weight:800;letter-spacing:.06em;padding:calc(var(--u)*1) calc(var(--u)*7);border-radius:99px}
+.klight{display:flex;align-items:center;gap:calc(var(--u)*7);font-size:calc(var(--u)*11.5);color:var(--muted);margin-top:calc(var(--u)*7)}
+.klight i{width:calc(var(--u)*10);height:calc(var(--u)*10);border-radius:50%;flex:none}
+.kperf{display:flex;gap:calc(var(--u)*24);align-items:flex-start}
+.kperf table{width:auto;flex:none}.kperf td,.kperf th{font-size:calc(var(--u)*13);padding:calc(var(--u)*3) calc(var(--u)*8);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kperf th{font-size:calc(var(--u)*10.5);color:var(--dim);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.kperf td:first-child{text-align:left;color:var(--text-2);padding-left:0}.kperf td b{font-weight:800}
+.kperf .lt{font-size:calc(var(--u)*12.5);color:var(--text-2);line-height:1.55}
+.kperf .lt div{white-space:nowrap}
 /* appendix: printed in the PDF only */
 .appx{display:none}body.pdfview .appx{display:block}
 /* appendix: two 11-column tables side by side, so a slightly smaller type and tighter cells */
@@ -472,6 +509,79 @@ if(EQY){const P=EQY.paths,cm=cmap(EQY),names=Object.keys(P.series);
  $('#ylabs').querySelectorAll('.ylab').forEach(el=>{const k=+el.dataset.k;
   el.onmouseenter=()=>setFoc(k);el.onmouseleave=()=>setFoc(null);
   el.onclick=()=>{const on=!ych.isDatasetVisible(k);ych.setDatasetVisibility(k,on);el.classList.toggle('off',!on);ych.update('none')}})}
+
+/* ---------- technical: KAIROS S&P 500 gauge ---------- */
+const KA=D.kairos||{error:'no KAIROS data in this build'};
+const pc=x=>x==null?'–':Math.round(x*100)+'%',vol=x=>x==null?'–':(x*100).toFixed(1)+'%';
+const sgn=(x,k=1)=>x==null?'–':(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(k);
+const wd=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+function kairosSlide(){const n=KA.now,L=KA.levels,P=KA.perf,T=KA.trades||[],a=n.after;
+ const tIn=n.dmas>=45,eIn=n.rev_z>=0;
+ /* "this week": the 7 days up to the signal date (since the last committee); UTC so no time zone shift */
+ const wk=new Date(KA.asof+'T00:00:00Z');wk.setUTCDate(wk.getUTCDate()-6);const wks=wk.toISOString().slice(0,10);
+ const recent=T.filter(t=>t.trade>=wks&&t.trade<=KA.asof);
+ const h2=KA.new?`KAIROS moves from ${pc(KA.new.frm)} to ${pc(KA.new.to)} in the S&P 500 on the next trading day`:
+  recent.length?`KAIROS holds ${pc(a)} in the S&P 500 after a trade this week (${pc(recent[0].frm)} → ${pc(recent[recent.length-1].to)})`:
+  `KAIROS holds ${pc(a)} in the S&P 500; no trade this week`;
+ const keys=tIn&&eIn?'Trend and earnings revisions are both on: we stay invested.':eIn?`Trend is weak (DMAS ${n.dmas}), but analysts still raise earnings (${sgn(n.rev_z)}): we stay invested.`:
+  tIn?`Earnings revisions are negative (${sgn(n.rev_z)}), but the trend holds (DMAS ${n.dmas}): we stay invested.`:'Trend and earnings revisions are both off: cash.';
+ const sub=`${keys} Volatility of ${vol(n.sigma21)} sets the size at ${pc(a)}.`;
+ const lo=Math.max(n.held-.05,0),hi=Math.min(n.held+.05,1),inside=Math.abs(n.target-n.held)<.10-1e-9;
+ const bar=`<div class="kzl"><span style="left:${(lo+hi)*50}%">No-trade zone ${pc(lo)}–${pc(hi)}</span></div>
+  <div class="kbar"><i class="kf" style="width:${a*100}%"></i><i class="kz" style="left:${lo*100}%;width:${(hi-lo)*100}%"></i><i class="kt" style="left:${n.target*100}%"></i></div>
+  <div class="ksc"><span style="left:0">0%</span><span class="tg2" style="left:${n.target*100}%">target ${pc(n.target)}</span><span style="left:100%">100%</span></div>`;
+ const why=`Target today ${pc(n.target)} = 15% ÷ volatility ${vol(n.sigma21)}. `+(inside?`Inside the no-trade zone: no trade. We move only at ${pc(L.cut_to)} or ${pc(L.raise_to)}; smaller moves are not worth the cost.`:`10 points or more away from ${pc(n.held)}: we trade.`);
+ const parts=[];if(L.cut_to!=null)parts.push(`cut to ${pc(L.cut_to)} if volatility rises above <b>${vol(L.cut_above)}</b>`);
+ if(L.raise_to!=null)parts.push(`raise to ${pc(L.raise_to)} if it falls below <b>${vol(L.raise_below)}</b>`);
+ const ri=(g,c)=>`<span class="ri" style="background:${c}">${g}</span>`;
+ const away=[];if(n.dmas<30)away.push(`trend ${n.dmas} is already under 30`);else away.push(`trend ${n.dmas} is ${n.dmas-29.999<1?'':''}${Math.ceil(n.dmas-30+1e-9)} points above 30`);
+ away.push(n.rev_z>=0?`revisions ${sgn(n.rev_z,2)} must fall below 0`:`revisions ${sgn(n.rev_z,2)} are under 0`);
+ const cash=a>0?`On the first trading day of a month if trend &lt; 45 <b>and</b> revisions &lt; 0; any day if trend &lt; 30 and revisions &lt; 0. Now ${away.join('; ')}.`:
+  'Buy back on the first trading day of a month if trend ≥ 45 or revisions ≥ 0.';
+ const OK=['#DCFCE7','#166534'],NO=['#FEE2E2','#DC2626'];
+ const onoff=on=>`<span class="onoff" style="background:${(on?OK:NO)[0]};color:${(on?OK:NO)[1]}">${on?'ON':'OFF'}</span>`;
+ const LC={Green:'#22C55E',Amber:'#F59E0B',Red:'#EF4444'};
+ const st=KA.new?['TRADE','#FFEDD5','#C2410C']:['HOLD','#DCFCE7','#166534'];
+ const perf=P?`<table><tr><th></th><th>KAIROS</th><th>S&amp;P 500</th></tr>
+   <tr><td>Return since ${fmtD(P.since).replace(/ \d{4}$/,'')}</td><td class="${P.ytd_model>=0?'up':'dn'}"><b>${sgn(P.ytd_model*100)}%</b></td><td class="${P.ytd_spx>=0?'up':'dn'}"><b>${sgn(P.ytd_spx*100)}%</b></td></tr>
+   <tr><td>Worst fall</td><td class="dn"><b>${sgn(P.dd_model*100)}%</b></td><td class="dn"><b>${sgn(P.dd_spx*100)}%</b></td></tr></table>`:'<p class="ktx">No track record on or before this date.</p>';
+ const last3=T.slice(-3).map(t=>`<div>${wd(t.trade)} ${t.trade.slice(0,4)}: ${pc(t.frm)} → <b>${pc(t.to)}</b></div>`).join('');
+ slide('tx_kairos',label('Technical','Equity','S&amp;P 500 gauge (KAIROS)'),`<h2>${h2}</h2><p class="sub">${sub}</p>
+ <div class="body">
+  <div class="kcol">
+   <div class="card"><div class="kh">${icon('us')}Signal of ${fmtD(KA.asof)}</div>
+    <div class="kbig"><span class="st" style="background:${st[1]};color:${st[2]}">${st[0]}</span><b>${pc(a)}</b><span class="sp2">S&amp;P 500 · ${pc(1-a)} T-Bills (ETF)</span></div>
+    ${bar}<p class="ktx">${why}</p></div>
+   <div class="card" style="flex:1"><div class="kh">What would make us trade</div>
+    ${parts.length?`<div class="krow">${ri('↕','#D97706')}<div><b class="t">Change size: ${[L.cut_to,L.raise_to].filter(x=>x!=null).map(pc).join(' or ')}</b><div class="d">${parts.join('; ')} (now ${vol(n.sigma21)}).</div></div></div>`:''}
+    <div class="krow">${ri(a>0?'✕':'↑',a>0?'#DC2626':'#059669')}<div><b class="t">${a>0?'Go to cash':'Buy back'}</b><div class="d">${cash}</div></div></div>
+    <div class="kkeys"><div class="kkey"><div class="n">Trend (DMAS)</div><div class="v">${n.dmas}${onoff(tIn)}</div><div class="r">on at 45 or more</div></div>
+     <div class="kkey"><div class="n">Earnings revisions (z)</div><div class="v">${sgn(n.rev_z,2)}${onoff(eIn)}</div><div class="r">on at 0 or more</div></div></div>
+    ${n.light?`<div class="klight"><i style="background:${LC[n.light]}"></i>Stress warning light: ${n.light.toLowerCase()}. Information only; it does not change the weight.</div>`:''}</div>
+  </div>
+  <div class="kcol2">
+   <div class="card" style="flex:1;display:flex;flex-direction:column"><div class="kh">S&amp;P 500 and the KAIROS weight since ${mon(KA.dates[0])} ${KA.dates[0].slice(0,4)}</div><div class="chartbox"><canvas id="kac"></canvas></div></div>
+   <div class="card"><div class="kh">Track record this year${P?` (to ${fmtD(P.asof)})`:''}</div><div class="kperf">${perf}<div class="lt"><div style="color:var(--dim)">Last trades</div>${last3}</div></div></div>
+  </div>
+ </div>
+ <p class="src">Rules (locked): size = 15% ÷ 21-day volatility, in 5-point steps; trade only on a 10-point move, at the next close; cash when trend &lt; 45 and revisions &lt; 0 (month lock), any day when trend &lt; 30 and revisions &lt; 0. Model signal for discussion, not advice. Source: KAIROS daily (Bloomberg, FRED, CBOE, EODHD), Herculis Partners. Signal of ${fmtD(KA.asof)}${P&&P.asof!==KA.asof?`; track record to ${fmtD(P.asof)} (last KAIROS file on or before the signal date)`:''}.</p>`,'',[String(++pgT),'S&P 500 gauge (KAIROS)','#nav2']);
+ const tr={};T.forEach(t=>tr[t.trade]=t);
+ mk($('#kac'),{type:'line',data:{labels:KA.dates,datasets:[
+  {label:'S&P 500',data:KA.px,yAxisID:'y',borderColor:'#252d2a',borderWidth:1.6,pointRadius:0,order:0},
+  {label:'KAIROS weight',data:KA.w,yAxisID:'w',stepped:true,borderColor:'#97752c',borderWidth:1.4,backgroundColor:'#97752c1a',fill:'origin',order:1,
+   pointRadius:KA.dates.map(d=>tr[d]?4:0),pointHoverRadius:KA.dates.map(d=>tr[d]?6:0),pointStyle:KA.dates.map(d=>tr[d]?'triangle':'circle'),
+   pointRotation:KA.dates.map(d=>tr[d]&&tr[d].to<tr[d].frm?180:0),pointBorderWidth:0,
+   pointBackgroundColor:KA.dates.map(d=>tr[d]?(tr[d].to>tr[d].frm?'#287451':'#a74950'):'#97752c')}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:18,boxHeight:3}},
+    tooltip:{...TT,callbacks:{title:it=>fmtD(KA.dates[it[0].dataIndex]),
+     label:x=>x.datasetIndex===0?` S&P 500: ${x.raw.toLocaleString('en-US',{maximumFractionDigits:0})}`:` KAIROS weight: ${pc(x.raw)}`,
+     afterBody:it=>{const t=tr[KA.dates[it[0].dataIndex]];return t?`Trade: ${pc(t.frm)} → ${pc(t.to)}`:''}}}},
+   scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,callback:(v,k)=>{const d=KA.dates;return k===0||(d[k].slice(5,7)!==d[k-1].slice(5,7)&&+d[k].slice(5,7)%3===1)?mon(d[k])+' '+d[k].slice(2,4):null}}},
+    y:{position:'left',grid:{color:'#eef0eb'},border:{display:false},ticks:{callback:v=>v.toLocaleString('en-US')}},
+    w:{position:'right',min:0,max:1,grid:{display:false},border:{display:false},ticks:{stepSize:.25,callback:v=>pc(v)}}}}})}
+if(KA.error)slide('tx_kairos',label('Technical','Equity','S&amp;P 500 gauge (KAIROS)'),`<h2>No data</h2><div class="err">This slide has no data: ${KA.error}</div>`,'',[String(++pgT),'S&P 500 gauge (KAIROS)','#nav2']);
+else kairosSlide();
 
 /* ---------- appendix: the hidden layers, printed in the PDF ---------- */
 const EQ=CL.find(c=>c.key==='eq'&&!c.error);

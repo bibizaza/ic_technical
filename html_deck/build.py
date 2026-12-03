@@ -174,6 +174,9 @@ NAME_CHECK_JS = """() => {
   // a table that must fit its card in full (Technical: In a Nutshell)
   document.querySelectorAll('.fitbox').forEach(b => { if (b.offsetHeight && b.scrollHeight > b.clientHeight + 1)
     bad.push(b.closest('section').id + ': table taller than its card'); });
+  // KAIROS cards: all text inside the card (no hidden overflow), and no text cut on one line
+  document.querySelectorAll('#tx_kairos .card').forEach(c => { if (c.offsetHeight && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1))
+    bad.push('tx_kairos: text does not fit a card: ' + c.innerText.trim().slice(0, 40)); });
   // line-end labels (Technical: Equity YTD): inside their column, never on top of each other
   document.querySelectorAll('.ylabs').forEach(box => { if (!box.offsetHeight) return;
     const id = box.closest('section').id, br = box.getBoundingClientRect();
@@ -243,6 +246,18 @@ def technical(history: Path, asof: str, xlsx: Path, excel) -> dict:
         return {"error": f"{type(e).__name__}: {e}"}
 
 
+def kairos_gauge(folder: Path, asof: str) -> dict:
+    """The KAIROS slide data (read only from the KAIROS daily files). A failure shows on the slide."""
+    from html_deck.kairos_data import kairos
+
+    if not (folder / "kairos_us.json").exists():
+        return {"error": f"kairos_us.json not found in {folder}"}
+    try:
+        return kairos(folder, asof)
+    except Exception as e:  # noqa: BLE001 - surface, do not hide
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
 def default_asof(csv: Path, today: date | None = None) -> date:
     """Last price date before today. Today's row is skipped: during the day it holds
     intraday prices with blanks, and the pptx uses the previous close."""
@@ -276,6 +291,8 @@ def main(argv=None) -> int:
     try:
         data = build_performance_data(str(excel), a.price_mode)
         data["tech"] = technical(dropbox / "history.json", data["asof"] or asof.isoformat(), xlsx, excel)
+        data["kairos"] = kairos_gauge(Path(os.environ.get("KAIROS_DIR", dropbox.parent / "kairos/daily")),
+                                      data["asof"] or asof.isoformat())
     finally:
         Path(excel).unlink(missing_ok=True)
 
@@ -283,6 +300,11 @@ def main(argv=None) -> int:
     if no_full:
         print(f"{len(no_full)} names have no full name in {LONG_NAMES.name} (panel shows the ticker only)")
     failed = [c["title"] for c in data["classes"] if c.get("error")]
+    if data["kairos"].get("error"):
+        failed.append("KAIROS")
+        print(f"ERROR KAIROS: {data['kairos']['error']}")
+    elif data["kairos"]["asof"] != (data["asof"] or asof.isoformat()):
+        print(f"WARNING: KAIROS has no signal on {data['asof']}; the slide shows {data['kairos']['asof']}")
     if data["tech"].get("error"):
         failed.append("Technical")
         print(f"ERROR Technical: {data['tech']['error']}")
@@ -302,7 +324,7 @@ def main(argv=None) -> int:
         for x in cut:
             print("   ", x)
         return 1
-    print("Names: every name shows in full; the nutshell table fits; YTD labels do not overlap (1280x720, 1440x900, full screen, PDF)")
+    print("Names: every name shows in full; the nutshell table fits; YTD labels do not overlap; KAIROS text fits (1280x720, 1440x900, full screen, PDF)")
     if failed:
         print(f"WARNING: no data for {', '.join(failed)} (see the error above). The slide says so.")
         return 1
