@@ -107,6 +107,25 @@ def icons() -> dict:
     return out
 
 
+LONG_NAMES = HERE / "assets/long_names.json"
+
+
+def add_long_names(data: dict) -> list:
+    """Full official name per ticker, for the detail panel line, from assets/long_names.json
+    (filled by hand, e.g. from Bloomberg's NAME field; no Bloomberg call here).
+    Returns the names that have no full name yet (the panel shows the ticker only)."""
+    raw = json.loads(LONG_NAMES.read_text(encoding="utf-8")) if LONG_NAMES.exists() else {}
+    full = {t: v.strip() for t, v in raw.items() if not t.startswith("_") and isinstance(v, str) and v.strip()}
+    missing = []
+    for c in data["classes"]:
+        for r in c["rows"]:
+            if r["ticker"] in full:
+                r["full"] = full[r["ticker"]]
+            else:
+                missing.append(f'{c["title"]}: {r["name"]} ({r["ticker"]})')
+    return missing
+
+
 def render_html(data: dict) -> str:
     chartjs = (REPO / "assets/chart.umd.min.js").read_text()
     data = {**data, "icons": icons(), "flags": flag_keys()}
@@ -170,6 +189,9 @@ def main(argv=None) -> int:
     finally:
         Path(excel).unlink(missing_ok=True)
 
+    no_full = add_long_names(data)
+    if no_full:
+        print(f"{len(no_full)} names have no full name in {LONG_NAMES.name} (panel shows the ticker only)")
     failed = [c["title"] for c in data["classes"] if c.get("error")]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

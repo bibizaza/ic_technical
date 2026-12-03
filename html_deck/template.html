@@ -87,6 +87,8 @@ body.open .drawer{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}b
 .dt h3{font-size:26px;letter-spacing:-.02em}.dt h3 .ic{width:24px;height:24px;margin-right:8px}
 .dt .lead{color:var(--text-2);font-size:14.5px;line-height:1.45}
 .dt .hd .lead{margin-left:auto}
+/* what the line really is: full official name and ticker, one small grey line under the title */
+.dt .hd .idn{order:3;flex-basis:100%;color:var(--dim);font-size:13px;margin-top:-8px}
 .dt .warn{color:#8a4b14;margin-top:6px}
 .dt h5{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
 .dt table{width:100%;table-layout:fixed;border-collapse:collapse}
@@ -312,6 +314,7 @@ CL.forEach(c=>{
 function rowHTML(c,i){const r=c.rows[i];
  const ccyRows=c.ccy?['EUR','CHF'].map(k=>`<tr><td>In ${k}</td>${[...FIX,...OPT].map(h=>`<td>${fv(c.ccy[k][r.ticker][h],c.unit)}</td>`).join('')}</tr>`).join(''):'';
  return `<div class="dt"><div class="hd"><span class="tag">${c.title}</span><h3>${icon(r.icon)}${r.name}</h3>
+ <p class="idn">${r.full?r.full+' · ':''}${r.ticker}${r.spliced?' (older years: spot)':''}</p>
  <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p></div>${r.stale?`<p class="lead warn"><b>Price not updated since ${fmtD(r.stale)}.</b> The source price has not changed since then, so the returns here are not real moves.</p>`:''}
  <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${[...FIX,...OPT].map(h=>`<th>${LAB(h)}</th>`).join('')}</tr>
  <tr><td>${c.ccy?'Local':''}</td>${[...FIX,...OPT].map(h=>`<td style="color:${col(c,r.r[h])}"><b>${fv(r.r[h],c.unit)}${spm(r,h)}</b></td>`).join('')}</tr>${ccyRows}</table>${r.spliced&&c.foot?`<p class="note">${c.foot}</p>`:''}

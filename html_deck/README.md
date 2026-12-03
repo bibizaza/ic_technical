@@ -39,7 +39,12 @@ spread their rows over the card (taller rows, thicker bars).
 
 Click any name (or its bar) for its detail panel: a large centred panel with the last level,
 every period (Local, and In EUR / In CHF for equities) and a big chart of the year so far.
-Esc or a click outside closes it. To see a slide bigger, use full screen (F).
+Esc or a click outside closes it.
+Under the panel title, one small grey line says what the line is: the full official name and
+the ticker (`GCA Comdty (older years: spot)` for the chained metals). Full names come from
+`assets/long_names.json`, filled by hand (for example from Bloomberg's NAME field; the build makes
+no Bloomberg call). An empty value shows the ticker only; the build prints how many are missing.
+Credit names drop "Corp" (the banner already says Credit). To see a slide bigger, use full screen (F).
 
 | Asset class | Replaces in the pptx | Switches |
 |---|---|---|

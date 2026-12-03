@@ -246,7 +246,11 @@ def test_no_ticker_names_in_notes():
     """The gold/silver footnote and the stale-price notes do not show Bloomberg tickers."""
     from html_deck.build import HERE
     t = (HERE / "template.html").read_text()
-    assert "${r.ticker}" not in t
+    stale_note = t[t.index("const stl=r=>"):].split("\n", 1)[0]
+    stale_warn = t[t.index("Price not updated since"):].split("</p>", 1)[0]
+    assert "${r.ticker}" not in stale_note and "${r.ticker}" not in stale_warn
+    # the only place a ticker shows is the detail panel's identity line
+    assert t.count("${r.ticker}") == 1 and "<p class=\"idn\">" in t
     src = (HERE / "perf_data.py").read_text()
     foot = src[src.index("foot = (\"* Gold"):].split("return", 1)[0]
     for tk in ("GCA", "SIA", "XAU", "XAG", "Comdty"):
@@ -292,3 +296,22 @@ def test_few_rows_fill_the_card():
     t = (HERE / "template.html").read_text()
     assert "${!grp&&idx.length<=9?' roomy':''}" in t
     assert ".rk.roomy .rr{max-height:calc(var(--u)*80)}" in t
+
+
+def test_credit_names_drop_corp(data):
+    """The banner says Credit, so the names do not repeat 'Corp'; the chart lines use the same names."""
+    cb = _cls(data, "cb")
+    names = [r["name"] for r in cb["rows"]]
+    assert "US IG" in names and "EM HY" in names
+    assert not any("Corp" in n for n in names)
+    assert set(names) <= set(cb["paths"]["series"])
+
+
+def test_detail_panel_shows_ticker_line(data):
+    """Each detail panel names what the line is: full name (when known) and ticker; spliced metals say so."""
+    from html_deck.build import HERE, add_long_names
+    t = (HERE / "template.html").read_text()
+    assert "<p class=\"idn\">${r.full?r.full+' · ':''}${r.ticker}${r.spliced?' (older years: spot)':''}</p>" in t
+    missing = add_long_names(data)
+    n = sum(len(c["rows"]) for c in data["classes"])
+    assert len(missing) + sum(1 for c in data["classes"] for r in c["rows"] if r.get("full")) == n

@@ -267,6 +267,8 @@ def credit(excel_path: str, price_mode: str) -> dict:
     from performance import corp_bonds_perf as m
 
     cfg = m.CORP_BOND_CONFIG
+    # the banner already says Credit: "US IG Corp" -> "US IG"
+    short = {t: c["name"].removesuffix(" Corp") for t, c in cfg.items()}
     df = m._load_price_data(excel_path, list(cfg))
     df, used = adjust_prices_for_mode(df, price_mode)
     today = df["Date"].max()
@@ -283,11 +285,11 @@ def credit(excel_path: str, price_mode: str) -> dict:
             if len(s) and s.iloc[-1] and not v.empty:
                 r["YTD"] = _num((v[t].iloc[-1] - s.iloc[-1]) / s.iloc[-1] * 100)
         r.update(extras(df, t))
-        rows.append({"ticker": t, "name": c["name"], "icon": c["flag"],
+        rows.append({"ticker": t, "name": short[t], "icon": c["flag"],
                      "group": "Investment grade" if c["credit"] == "IG" else "High yield",
                      "level": _last(df, t), "r": r, "stale": stale_since(df, t)})
     return {"key": "cb", "title": "Credit", "unit": "%", "sort": False, "rows": rows,
-            "paths": ytd_paths(df, {t: c["name"] for t, c in cfg.items()}), "asof": _d(used),
+            "paths": ytd_paths(df, short), "asof": _d(used),
             "note": "Corporate bond total-return indices."}
 
 
