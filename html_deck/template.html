@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%}
 .pt th{font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:calc(var(--u)*3) calc(var(--u)*5);text-align:right}
 .pt th:first-child{text-align:left}
 .pt td{font-size:calc(var(--u)*13.5);padding:calc(var(--u)*3.2) calc(var(--u)*5);border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pt td:first-child{text-align:left;font-weight:600;max-width:calc(var(--u)*190);overflow:hidden;text-overflow:ellipsis}
+.pt td:first-child{text-align:left;font-weight:600}
 .pt td.lv{color:var(--muted);font-weight:400}
 /* sorted column: quiet (bold dark header with an arrow, semi-bold values), no box */
 .pt th.sel,.pt th.srt.sel:hover{color:var(--text);font-weight:800}.pt th.sel .ar{font-size:.85em;margin-left:calc(var(--u)*3)}.pt td.sel{font-weight:600}
@@ -108,7 +108,7 @@ body.open .drawer{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}b
 .rk.narrow .rr{grid-template-columns:calc(var(--u)*20) calc(var(--u)*165) 1fr}
 .rr:hover{background:var(--gold-soft)}
 .rr .k{color:var(--dim);font-size:calc(var(--u)*12);text-align:right;font-variant-numeric:tabular-nums}
-.rr .n{font-weight:600;font-size:calc(var(--u)*15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .n{font-weight:600;font-size:calc(var(--u)*15);white-space:nowrap}
 .rk.narrow .rr .n{font-size:calc(var(--u)*14)}
 .rr .ba{position:relative;height:72%}
 .rr .ba .z{position:absolute;top:-20%;bottom:-20%;width:1px;background:#cfd4cc}
@@ -126,6 +126,9 @@ tr.stale td:not(:first-child),.rr.stale .lv{opacity:.45}
 .pt tr.stale td:first-child{white-space:normal;overflow:visible}.pt tr.stale td:first-child .stl{display:table;margin:calc(var(--u)*2) 0 0}
 /* appendix: printed in the PDF only */
 .appx{display:none}body.pdfview .appx{display:block}
+/* appendix: two 11-column tables side by side, so a slightly smaller type and tighter cells */
+.appx .pt td{font-size:calc(var(--u)*11.5);padding-left:calc(var(--u)*2.5);padding-right:calc(var(--u)*2.5)}
+.appx .pt th{padding-left:calc(var(--u)*2.5);padding-right:calc(var(--u)*2.5)}.appx .pt .ic.fl{width:calc(var(--u)*16);height:calc(var(--u)*16);margin-right:calc(var(--u)*4)}
 /* full screen */
 body.present{background:#14181a}
 body.present .side{display:none}
@@ -166,7 +169,20 @@ Chart.defaults.color='#5f6a63';
 const $=s=>document.querySelector(s);
 const charts=[];
 const fs=()=>{const sl=document.querySelector('.slide');const w=sl?sl.clientWidth:1000;return Math.max(8,Math.round(w/1280*12.5))};
-const refit=()=>{Chart.defaults.font.size=fs();charts.forEach(c=>{c.resize();c.update('none')})};
+/* name columns fit their longest name on each slide, in any font: measured in the browser,
+   stored in slide units (--u) or % of the table, so they stay right at every size */
+function fitNames(root=document){
+ root.querySelectorAll('.card').forEach(card=>{const ns=[...card.querySelectorAll('.rr .n')];if(!ns.length||!card.offsetWidth)return;
+  const u=card.closest('.in').getBoundingClientRect().width/1280;
+  ns.forEach(n=>n.style.width='max-content');const w=Math.max(...ns.map(n=>n.getBoundingClientRect().width));ns.forEach(n=>n.style.width='');
+  card.style.setProperty('--nw',`calc(var(--u)*${Math.max(120,Math.ceil(w/u)+10)})`)});
+ root.querySelectorAll('table.pt').forEach(tb=>{const th=tb.querySelector('th.cn');if(!th||!tb.offsetWidth)return;
+  th.style.width='';const rg=document.createRange();let need=0;
+  tb.querySelectorAll('tr.row td:first-child').forEach(td=>{if(td.closest('tr').classList.contains('stale'))return;
+   rg.selectNodeContents(td);const cs=getComputedStyle(td);need=Math.max(need,rg.getBoundingClientRect().width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+2)});
+  if(need>th.getBoundingClientRect().width)th.style.width=(100*need/tb.getBoundingClientRect().width).toFixed(2)+'%'})}
+window.fitNames=fitNames;
+const refit=()=>{Chart.defaults.font.size=fs();charts.forEach(c=>{c.resize();c.update('none')});fitNames()};
 window.addEventListener('resize',refit);
 const TT={backgroundColor:'#252d2a',padding:10,titleFont:{weight:'600'},bodyFont:{size:12},boxPadding:4};
 const GREEN='#287451',RED='#a74950';
@@ -235,7 +251,7 @@ function tableHTML(c,o={}){
  let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}${RT?' bycty':''}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
  order.forEach(i=>{const r=c.rows[i];
   if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${RT?`<span class="rgl">${icon(r.icon)}${r.group}</span>`:r.group}</td></tr>`}
-  out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${RT?(r.tenor||r.name):icon(r.icon)+(r.region||r.name)}${r.ccy?`<span class="cc">${ccyOn?'in '+ccy:r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
+  out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${RT?(r.tenor||r.name):icon(r.icon)+(r.region||r.name)}${r.ccy&&!ccyOn?`<span class="cc">${r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
    cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel':''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit,undefined,true)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
 function leader(c,h,ccy){const v=vals(c,h,ccy);let b=null;c.rows.forEach((r,i)=>{if(v[i]==null)return;if(!b||(c.invert?v[i]<b.v:v[i]>b.v))b={n:r.name,v:v[i]}});return b}
@@ -286,7 +302,7 @@ CL.forEach(c=>{
  /* page 1: this week only, ranked */
  slide('p_'+c.key,label('Performance','Weekly',PDFNAME[c.key]||c.title),`<h2>${c.error?'No data':headline(c,'1W')}</h2>
  <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'':'Ranked from best to worst. '}Click a name for all periods.</p>
- ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column${c.rows.some(r=>(r.label||'').length>22)?';--nw:calc(var(--u)*330)':''}">
+ ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column">
   <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield (bp)':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
   ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt',dec:c.key==='rt'?1:undefined})}</div></div>`}
  <p class="src">${srcTxt(c,'Local',false)}</p>`,'',[String(++pg),c.title+': week']);
@@ -302,7 +318,7 @@ CL.forEach(c=>{
   const tdraw=()=>{
    t.querySelectorAll('.tg[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===st.ccy));
    const box=$('#tt_'+c.key);box.innerHTML=tableHTML(c,{...st,live:true});
-   box.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{st.sort=h.dataset.k;tdraw()});
+   box.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{st.sort=h.dataset.k;tdraw()});fitNames(box);
    $('#th2_'+c.key).textContent=tableTitle(c,st.x,st.ccy);fitH($('#th2_'+c.key));
    $('#tsrc_'+c.key).textContent=srcTxt(c,st.ccy,false)+' MTD: since the last price of the previous month.'+(c.foot&&st.ccy==='Local'?' '+c.foot:'')};
   t.querySelectorAll('.tg[data-c]').forEach(b=>b.onclick=()=>{st.ccy=b.dataset.c;tdraw()});
@@ -357,7 +373,8 @@ document.addEventListener('keydown',e=>{
  if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(-1)}});
 $('#pdfview').onclick=()=>{const on=document.body.classList.toggle('pdfview');$('#pdfview').textContent=on?'Back to the HTML version':'Show the PDF version';
  document.querySelectorAll('.apnav').forEach(a=>a.style.display=on?'flex':'none');refit()};
-window.preparePrint=()=>{document.body.classList.add('pdfview');Chart.defaults.font.size=12.5;charts.forEach(c=>{c.resize();c.update('none')})};
+window.preparePrint=()=>{document.body.classList.add('pdfview');Chart.defaults.font.size=12.5;charts.forEach(c=>{c.resize();c.update('none')});fitNames()};
+document.fonts&&document.fonts.ready.then(()=>fitNames());
 window.addEventListener('beforeprint',()=>{Chart.defaults.font.size=12.5;charts.forEach(c=>{c.resize();c.update('none')})});
 refit();
 </script>

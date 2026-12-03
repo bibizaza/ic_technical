@@ -57,6 +57,10 @@ Credit names drop "Corp" (the banner already says Credit). To see a slide bigger
 
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
+No name is ever cut ("…"): on each slide the name column is measured in the browser and fits
+its longest name (any font, any size). The build fails if a name or a table value does not fit
+its cell at 1280x720, 1440x900, full screen or in the PDF (`check_names` in `build.py`).
+
 The PDF prints the 12 pages as they open (local currency), then one appendix page with the equity returns in EUR and CHF.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD

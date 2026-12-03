@@ -138,6 +138,49 @@ def render_html(data: dict) -> str:
             .replace("__MARBLE__", _jpg_data_uri(HERE / "assets/herculis-marble-gold.jpg", 1400)))
 
 
+# every visible name (weekly rankings) and every table cell (names and values) must show in full
+NAME_CHECK_JS = """() => {
+  const bad = [], rg = document.createRange();
+  const fits = (el, txt) => { rg.selectNodeContents(el); const cs = getComputedStyle(el);
+    const room = el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (el.offsetWidth && rg.getBoundingClientRect().width > room + 1)
+      bad.push(el.closest('section').id + ': ' + txt.trim()); };
+  document.querySelectorAll('.rr .n').forEach(n => fits(n, n.innerText));
+  document.querySelectorAll('.pt tr.row:not(.stale) td').forEach(td => fits(td, td.innerText));  // names and values
+  return bad; }"""
+
+
+def check_names(html_path: Path, sizes=((1280, 720), (1440, 900)), extra_css: str = "") -> list:
+    """Names that do not fit their column, at each size and in the PDF view. Empty = all fine."""
+    from playwright.sync_api import sync_playwright
+
+    bad = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for w, h in sizes:
+            pg = b.new_page(viewport={"width": w, "height": h})
+            pg.goto(html_path.resolve().as_uri())
+            if extra_css:
+                pg.add_style_tag(content=extra_css)
+                pg.evaluate("document.fonts.ready.then(()=>window.fitNames&&window.fitNames())")
+            pg.wait_for_timeout(400)
+            bad += [f"{w}x{h} {x}" for x in pg.evaluate(NAME_CHECK_JS)]
+            pg.evaluate("document.body.classList.add('present'); window.dispatchEvent(new Event('resize'))")
+            pg.wait_for_timeout(200)
+            bad += [f"{w}x{h} full screen {x}" for x in pg.evaluate(NAME_CHECK_JS)]
+            pg.close()
+        pg = b.new_page(viewport={"width": 1280, "height": 800})
+        pg.goto(html_path.resolve().as_uri())
+        if extra_css:
+            pg.add_style_tag(content=extra_css)
+        pg.emulate_media(media="print")
+        pg.evaluate("window.preparePrint && window.preparePrint()")
+        pg.wait_for_timeout(400)
+        bad += [f"PDF {x}" for x in pg.evaluate(NAME_CHECK_JS)]
+        b.close()
+    return bad
+
+
 def render_pdf(html_path: Path, pdf_path: Path) -> None:
     """Print the same HTML to PDF: one 1280x800 page per slide, plus the appendix."""
     from playwright.sync_api import sync_playwright
@@ -203,6 +246,13 @@ def main(argv=None) -> int:
         pdf_path = out / f"{stem}.pdf"
         render_pdf(html_path, pdf_path)
         print(f"PDF   {pdf_path}")
+    cut = check_names(html_path)
+    if cut:
+        print("ERROR: these names do not fit their column (they would be cut):")
+        for x in cut:
+            print("   ", x)
+        return 1
+    print("Names: every name shows in full (1280x720, 1440x900, full screen, PDF)")
     if failed:
         print(f"WARNING: no data for {', '.join(failed)} (see the error above). The slide says so.")
         return 1

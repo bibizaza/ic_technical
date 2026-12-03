@@ -328,3 +328,14 @@ def test_credit_full_and_region_names(data):
     t = (HERE / "template.html").read_text()
     assert "icon(r.icon)+(r.region||r.name)" in t and "icon(r.icon)+(r.label||r.name)" in t
     assert "<h3>${icon(r.icon)}${r.label||r.name}</h3>" in t
+
+
+@pytest.mark.parametrize("font", ["", ":root{--sans:Arial,sans-serif}"])  # Inter, and a system-font fallback
+def test_no_name_is_cut(data, tmp_path, font):
+    """Every name on every slide fits its column (no '…'), with Inter and with a system-font fallback (Arial)."""
+    from html_deck.build import render_html, check_names, add_long_names
+    add_long_names(data)
+    html = tmp_path / "deck.html"
+    html.write_text(render_html(data), encoding="utf-8")
+    assert check_names(html, extra_css=font) == []
+    assert "text-overflow:ellipsis" not in html.read_text()  # names and values: check_names tests every cell
