@@ -534,3 +534,21 @@ def test_kairos_slide_in_template():
     assert "Model signal for discussion, not advice" in t
     i, j = t.index("slide('tx_ytd'"), t.index("kairosSlide();")
     assert i < j   # right after Equity: year to date
+
+
+def test_kairos_clean_view_and_details_on_click():
+    """One clean view (ring, 3 tiles, 2 charts); the details open on a click and print on an appendix page."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    for k in ("openK('trade')", "openK('perf')", "openK('${k}')", "tile('dmas'", "tile('rev'", "tile('vol'"):
+        assert k in t
+    assert "slide('ap_kairos'" in t and "kTradeHTML()" in t and "kPerfHTML()" in t
+    assert "KAIROS · US equity gauge" in t and "DRAFT · for discussion" in t
+    body = t[t.index("function kairosSlide"):t.index("else kairosSlide();")]
+    assert "kTradeHTML()" not in body and "kPerfHTML()" not in body   # not in the clean view
+
+
+def test_kairos_inputs_history_and_backtest_periods(tmp_path):
+    k = _kairos(tmp_path)
+    assert k["inputs"]["src"] == "signals_history.csv" and k["inputs"]["dates"] == ["2026-11-30", "2026-12-01"]
+    assert k["cash_day"] == "2027-01-01" and k["ma200"] is None   # the small test file has no ma200

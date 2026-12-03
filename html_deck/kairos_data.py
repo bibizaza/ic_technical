@@ -60,6 +60,29 @@ def _perf(folder: Path, asof: str) -> Optional[dict]:
     return best
 
 
+def _inputs(j: dict, csv_path: Path, day: str) -> dict:
+    """Daily history of the three inputs (DMAS, revisions z, 21-day volatility) up to the deck date.
+    kairos_us.json has no such series today; if the KAIROS job adds them (same names, aligned with
+    "dates"), they are used. Otherwise only the signals_history.csv rows exist (from 30 Nov 2026)."""
+    if all(k in j for k in ("dmas", "rev_z", "sigma21")):
+        keep = [k for k, d in enumerate(j["dates"]) if d <= day]
+        return {"src": "kairos_us.json", "dates": [j["dates"][k] for k in keep],
+                **{f: [j[f][k] for k in keep] for f in ("dmas", "rev_z", "sigma21")}}
+    rows = sorted((r for r in csv.DictReader(open(csv_path, encoding="utf-8")) if r.get("date") and r["date"] <= day),
+                  key=lambda r: r["date"])
+    return {"src": "signals_history.csv", "dates": [r["date"] for r in rows],
+            **{f: [_f(r[f]) for r in rows] for f in ("dmas", "rev_z", "sigma21")}}
+
+
+def next_month_day(asof: str) -> str:
+    """First weekday of the next month (the cash check day). Copied from build_core_slide.py (v7 slide)."""
+    from datetime import date, timedelta
+    first = (date.fromisoformat(asof).replace(day=1) + timedelta(days=32)).replace(day=1)
+    while first.weekday() > 4:
+        first += timedelta(days=1)
+    return first.isoformat()
+
+
 def kairos(folder: Path, asof: str) -> dict:
     folder = Path(folder)
     j = json.loads((folder / "kairos_us.json").read_text(encoding="utf-8"))
@@ -74,7 +97,7 @@ def kairos(folder: Path, asof: str) -> dict:
     return {
         "asof": day, "json_asof": j.get("asof"),
         "dates": [j["dates"][k] for k in keep], "px": [j["px"][k] for k in keep],
-        "w": [j["w"][k] for k in keep],
+        "w": [j["w"][k] for k in keep], "ma200": [j["ma200"][k] for k in keep] if "ma200" in j else None,
         "trades": [t for t in trades if t["trade"] <= day or t is new],
         "new": new,
         "now": {"held": held, "after": after, "target": _f(r["target"]), "target_raw": _f(r["target_raw"]),
@@ -82,4 +105,10 @@ def kairos(folder: Path, asof: str) -> dict:
                 "canary": cv, "light": None if cv is None else "Green" if cv == 1 else "Amber" if cv == .5 else "Red"},
         "levels": trade_levels(after),
         "perf": _perf(folder, day),
+        "inputs": _inputs(j, folder / "signals_history.csv", day),
+        "cash_day": next_month_day(day),
+        # early buy-back inputs exist only for the newest KAIROS run: shown with that run's date
+        "latest": {"asof": j.get("asof"), **{k: j.get("now", {}).get(k) for k in ("vix", "fall_1y", "breadth_ratio")}},
+        "periods": [{k: (None if isinstance(v, float) and v != v else v) for k, v in q.items()}   # NaN -> None
+                    for q in j.get("periods", [])], "full_label": j.get("full_label"),
     }

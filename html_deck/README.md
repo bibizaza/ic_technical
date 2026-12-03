@@ -73,10 +73,12 @@ Three slides after Performance (side menu group TECHNICAL).
    of the previous year. Labels at the right end, pushed apart so they never overlap.
    Hover a line or a label to bring it forward; click a label to hide or show its line.
 
-3. **Equity | S&P 500 gauge (KAIROS)**: today's KAIROS weight on a 0-100% bar (no-trade zone and
-   target), what would make it trade (volatility levels, the cash rule), the two keys (trend, earnings
-   revisions) and the stress light, the S&P 500 with the weight since Jan 2025 (trade dates marked),
-   and the track record this year with the last 3 trades.
+3. **Equity | S&P 500 gauge (KAIROS)**, in the look of the v7 herculis.ai slide: one clean view with
+   the ring (% invested, S&P 500 / T-bills), three tiles (trend, earnings, volatility), the S&P 500 with
+   its 200-day average, and the share invested (trade dates marked). The rest opens on a click:
+   the ring card shows what would make us trade, a tile shows that input's history and rule, and
+   "Track record" shows this year, the last 3 trades and the backtest periods. The PDF prints the clean
+   view, plus an appendix page with the trade rules and the track record.
 
 Data (`tech_data.py`): the scores come from `history.json` in the Dropbox `ic` folder, which the pptx
 technical slides write each week. Nothing is recomputed. "This week" is the last entry up to the
@@ -97,7 +99,9 @@ of `signals_history.csv`. The trade levels use the formula copied from `research
 (branch of the us-gauge work): from a held weight w, cut to w - 10 points above a volatility of
 15% / (w - 7.5 points), raise to w + 10 points below 15% / (w + 7.5 points). The track record is not in the
 csv: it comes from the newest `kairos_us.json` (main or `test/`) dated on or before the deck date, and the
-slide names that date.
+slide names that date. The input histories (DMAS, revisions z, volatility) are not in kairos_us.json
+today: the tiles' panels show the `signals_history.csv` rows (from 30 Nov 2026) and say so; if the KAIROS
+job adds `dmas`, `rev_z`, `sigma21` series to the json, they are used.
 
 The build also fails if the nutshell table is taller than its card, if two YTD labels overlap,
 or if text does not fit a KAIROS card.
@@ -108,7 +112,7 @@ No name is ever cut ("…"): on each slide the name column is measured in the br
 its longest name (any font, any size). The build fails if a name or a table value does not fit
 its cell at 1280x720, 1440x900, full screen or in the PDF (`check_names` in `build.py`).
 
-The PDF prints the 15 pages as they open (local currency), then one appendix page with the equity returns in EUR and CHF.
+The PDF prints the 15 pages as they open (local currency), then two appendix pages: the equity returns in EUR and CHF, and the KAIROS details.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
 (`extras()` in `perf_data.py`). Names with a short history (Swiss rates, some coins)

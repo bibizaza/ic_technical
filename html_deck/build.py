@@ -175,8 +175,8 @@ NAME_CHECK_JS = """() => {
   document.querySelectorAll('.fitbox').forEach(b => { if (b.offsetHeight && b.scrollHeight > b.clientHeight + 1)
     bad.push(b.closest('section').id + ': table taller than its card'); });
   // KAIROS cards: all text inside the card (no hidden overflow), and no text cut on one line
-  document.querySelectorAll('#tx_kairos .card').forEach(c => { if (c.offsetHeight && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1))
-    bad.push('tx_kairos: text does not fit a card: ' + c.innerText.trim().slice(0, 40)); });
+  document.querySelectorAll('#tx_kairos .gl, #ap_kairos .card').forEach(c => { if (c.offsetHeight && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1))
+    bad.push(c.closest('section').id + ': text does not fit a card: ' + c.innerText.trim().slice(0, 40)); });
   // line-end labels (Technical: Equity YTD): inside their column, never on top of each other
   document.querySelectorAll('.ylabs').forEach(box => { if (!box.offsetHeight) return;
     const id = box.closest('section').id, br = box.getBoundingClientRect();
