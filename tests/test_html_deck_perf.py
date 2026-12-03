@@ -212,3 +212,11 @@ def test_banner_label_replaces_eyebrow():
     assert "eyebrow" not in t
     assert "label('Performance','Weekly'" in t and "label('Performance','Historical'" in t
     assert "eq:'Equity'" in t and "fx:'Currency'" in t
+
+
+def test_sorted_column_has_no_box():
+    """The sorted column is shown with a bold header and arrow, not a gold box."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "outline:2px" not in t and "outline" not in t.split(".pt th.sel")[1].split("\n")[0]
+    assert ".pt td.sel{font-weight:600}" in t and "'▲':'▼'" in t

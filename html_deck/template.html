@@ -61,7 +61,8 @@ table{border-collapse:collapse;width:100%}
 .pt td{font-size:calc(var(--u)*13.5);padding:calc(var(--u)*3.2) calc(var(--u)*5);border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pt td:first-child{text-align:left;font-weight:600;max-width:calc(var(--u)*190);overflow:hidden;text-overflow:ellipsis}
 .pt td.lv{color:var(--muted);font-weight:400}
-.pt th.sel,.pt td.sel{outline:2px solid var(--gold-line);outline-offset:-2px}
+/* sorted column: quiet (bold dark header with an arrow, semi-bold values), no box */
+.pt th.sel,.pt th.srt.sel:hover{color:var(--text);font-weight:800}.pt th.sel .ar{font-size:.85em;margin-left:calc(var(--u)*3)}.pt td.sel{font-weight:600}
 .pt tr.row{cursor:pointer}.pt tr.row:hover td{background-image:linear-gradient(#f4eedf80,#f4eedf80)}
 .pt tr.grp td{font-size:calc(var(--u)*10.5);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700;padding-top:calc(var(--u)*7);border-top:none;text-align:left}
 .ic{width:calc(var(--u)*17);height:calc(var(--u)*17);object-fit:contain;vertical-align:-.2em;margin-right:calc(var(--u)*6);border-radius:2px}
@@ -125,7 +126,7 @@ body.present .exitfs{display:block}
  body{background:#fff}.side,.drawer,.scrim,.exitfs,.tools{display:none!important}
  main{margin:0;padding:0;gap:0;display:block}
  .slide{width:1280px;max-width:none;height:800px;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always}
- .appx{display:block}.pt th.sel,.pt td.sel{outline:none}
+ .appx{display:block}
 }
 </style></head>
 <body>
@@ -216,7 +217,7 @@ function tableHTML(c,o={}){
   const va=val(c.rows[a],sort),vb=val(c.rows[b],sort);if(va==null)return 1;if(vb==null)return -1;return c.invert?va-vb:vb-va});
  // keep groups together, in their first-seen order
  if(sort&&c.rows.some(r=>r.group)){const gs=[...new Set(c.rows.map(r=>r.group))];order.sort((a,b)=>gs.indexOf(c.rows[a].group)-gs.indexOf(c.rows[b].group))}
- const th=k=>`<th class="${k===sort?'sel ':''}${o.live?'srt':''}" data-k="${k}">${LAB(k)}${k===sort&&o.live?' ▾':''}</th>`;
+ const th=k=>`<th class="${k===sort?'sel ':''}${o.live?'srt':''}" data-k="${k}">${LAB(k)}${k===sort&&o.live?`<span class="ar">${c.invert?'▲':'▼'}</span>`:''}</th>`;
  let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
  order.forEach(i=>{const r=c.rows[i];
   if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${c.key==='rt'?icon(r.icon):''}${r.group}</td></tr>`}
