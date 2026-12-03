@@ -183,7 +183,7 @@ function fitH(el){el.style.fontSize=el.textContent.length>66?'calc(var(--u)*28)'
 function mk(canvas,cfg){const c=new Chart(canvas,cfg);charts.push(c);return c}
 const icon=k=>k&&D.icons[k]?`<img class="ic" src="${D.icons[k]}" alt="">`:'';
 const spm=(r,k,ccy)=>(!ccy||ccy==='Local')&&r.spliced&&r.spliced.includes(k)?'<span class="sp">*</span>':'';
-const stl=r=>r.stale?`<span class="stl" title="The price has not changed since ${fmtD(r.stale)}. The source is not updating this ticker (${r.ticker}).">not updated since ${fmtD(r.stale)}</span>`:'';
+const stl=r=>r.stale?`<span class="stl" title="The price has not changed since ${fmtD(r.stale)}. The source is not updating this price.">not updated since ${fmtD(r.stale)}</span>`:'';
 const vals=(c,h,ccy)=>c.rows.map(r=>ccy&&ccy!=='Local'?c.ccy[ccy][r.ticker][h]:r.r[h]);
 
 /* ---------- the plain-English title for a class and a period ---------- */
@@ -300,7 +300,7 @@ CL.forEach(c=>{
 function rowHTML(c,i){const r=c.rows[i];
  const ccyRows=c.ccy?['EUR','CHF'].map(k=>`<tr><td>In ${k}</td>${[...FIX,...OPT].map(h=>`<td>${fv(c.ccy[k][r.ticker][h],c.unit)}</td>`).join('')}</tr>`).join(''):'';
  return `<div class="dt"><div class="hd"><span class="tag">${c.title}</span><h3>${icon(r.icon)}${r.name}</h3>
- <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p></div>${r.stale?`<p class="lead warn"><b>Price not updated since ${fmtD(r.stale)}.</b> The source (${r.ticker}) has not changed since then, so the returns here are not real moves.</p>`:''}
+ <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p></div>${r.stale?`<p class="lead warn"><b>Price not updated since ${fmtD(r.stale)}.</b> The source price has not changed since then, so the returns here are not real moves.</p>`:''}
  <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${[...FIX,...OPT].map(h=>`<th>${LAB(h)}</th>`).join('')}</tr>
  <tr><td>${c.ccy?'Local':''}</td>${[...FIX,...OPT].map(h=>`<td style="color:${col(c,r.r[h])}"><b>${fv(r.r[h],c.unit)}${spm(r,h)}</b></td>`).join('')}</tr>${ccyRows}</table>${r.spliced&&c.foot?`<p class="note">${c.foot}</p>`:''}
  <h5>The year so far</h5><div class="mini"><canvas id="dmini"></canvas></div></div>`}

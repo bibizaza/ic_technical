@@ -240,3 +240,14 @@ def test_no_internal_notes_in_visible_text():
     for note in ("pptx", "FX impact view", "Appendix (PDF)"):
         assert note not in visible, note
     assert "Show the PDF version" in visible
+
+
+def test_no_ticker_names_in_notes():
+    """The gold/silver footnote and the stale-price notes do not show Bloomberg tickers."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "${r.ticker}" not in t
+    src = (HERE / "perf_data.py").read_text()
+    foot = src[src.index("foot = (\"* Gold"):].split("return", 1)[0]
+    for tk in ("GCA", "SIA", "XAU", "XAG", "Comdty"):
+        assert tk not in foot, tk

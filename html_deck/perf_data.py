@@ -319,8 +319,8 @@ def commodities(excel_path: str, price_mode: str) -> dict:
         rows.append(row)
     foot = None
     if any(r.get("spliced") for r in rows):
-        foot = ("* Gold and silver 3Y / 5Y: the Bloomberg contracts (GCA, SIA) start in mid-2024. "
-                "Older years are chained with spot gold and silver (XAU, XAG).")
+        foot = ("* Gold and silver 3Y / 5Y: the Bloomberg futures history starts in mid-2024. "
+                "Older years use spot gold and silver.")
     return {"key": "co", "foot": foot, "title": "Commodities", "unit": "%", "sort": False, "rows": rows,
             "paths": ytd_paths(df, names),
             "path_default": [c["name"] for t, c in ytd_cfg.items() if t in names],
