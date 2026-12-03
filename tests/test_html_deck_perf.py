@@ -267,3 +267,28 @@ def test_rates_tenor_and_full_name(data):
     for r in _cls(data, "rt")["rows"]:
         assert r["tenor"] in ("2Y", "10Y", "30Y")
         assert r["name"].endswith(" " + r["tenor"]) and r["name"] != r["tenor"]
+
+
+def test_flags_are_round_and_inline():
+    """Flags (and the EM globe) are square data URIs drawn round with a thin light border."""
+    import base64, io
+    from PIL import Image
+    from html_deck.build import icons, flag_keys, HERE
+    ic = icons()
+    for k in flag_keys():
+        uri = ic[k]
+        assert uri.startswith("data:image/")                  # inline: works offline
+        if uri.startswith("data:image/png"):
+            w, h = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))).size
+            assert w == h, k                                   # square, so the circle is not squashed
+    t = (HERE / "template.html").read_text()
+    assert "border-radius:50%;border:1px solid #d6d9d2" in t
+    assert "FLAGS.has(k)?' fl':''" in t
+
+
+def test_few_rows_fill_the_card():
+    """Weekly rankings with 9 rows or less spread over the card (rates stay grouped and compact)."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "${!grp&&idx.length<=9?' roomy':''}" in t
+    assert ".rk.roomy .rr{max-height:calc(var(--u)*80)}" in t

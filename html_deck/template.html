@@ -69,6 +69,10 @@ table{border-collapse:collapse;width:100%}
 .pt.bycty td{border-top:none}.pt.bycty tr.grp td{border-top:1px solid var(--line);font-size:calc(var(--u)*11);padding-top:calc(var(--u)*5);padding-bottom:calc(var(--u)*1)}
 .pt.bycty .rgl{display:inline-flex;align-items:center;gap:calc(var(--u)*6)}.pt.bycty .rgl .ic{width:calc(var(--u)*20);height:calc(var(--u)*14);object-fit:cover;margin:0;vertical-align:0}
 .ic{width:calc(var(--u)*17);height:calc(var(--u)*17);object-fit:contain;vertical-align:-.2em;margin-right:calc(var(--u)*6);border-radius:2px}
+/* round flags (and the EM globe): a little bigger, with a thin light ring so white parts show */
+.ic.fl,.rg .ic.fl,.pt.bycty .rgl .ic.fl{width:calc(var(--u)*20);height:calc(var(--u)*20);object-fit:cover;border-radius:50%;border:1px solid #d6d9d2;box-sizing:border-box;vertical-align:-.28em}
+.rg .ic.fl,.pt.bycty .rgl .ic.fl{width:calc(var(--u)*18);height:calc(var(--u)*18);vertical-align:0}
+.dt h3 .ic.fl{width:28px;height:28px;margin-right:10px;vertical-align:-.15em}
 .cc{display:inline-block;font-size:.72em;color:var(--dim);font-weight:600;margin-left:calc(var(--u)*5)}
 /* detail panel: a large centred panel; the year-so-far chart takes most of it */
 .scrim{position:fixed;inset:0;background:#14181a8c;opacity:0;pointer-events:none;z-index:8}
@@ -95,6 +99,9 @@ body.open .drawer{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}b
 .rkh{display:grid;grid-template-columns:calc(var(--u)*26) calc(var(--u)*230) 1fr calc(var(--u)*100);gap:calc(var(--u)*8);padding:0 calc(var(--u)*6) calc(var(--u)*4);font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;border-bottom:1px solid var(--line)}
 .rkh span:nth-child(3){text-align:center}.rkh span:nth-child(4){text-align:right}
 .rk{display:flex;flex-direction:column;flex:1;min-height:0}
+/* few rows (9 or less): rows grow to fill the card, a little gap, bars a little thicker */
+.rk.roomy{gap:calc(var(--u)*4);padding-top:calc(var(--u)*4)}.rk.roomy .rr{max-height:calc(var(--u)*80)}
+.rk.roomy .rr .ba{height:min(80%,calc(var(--u)*40))}.rk.roomy .rr .n{font-size:calc(var(--u)*16)}.rk.roomy .rr .ba .v{font-size:calc(var(--u)*15)}
 .rr{display:grid;grid-template-columns:calc(var(--u)*26) calc(var(--u)*230) 1fr calc(var(--u)*100);align-items:center;gap:calc(var(--u)*8);flex:1;max-height:calc(var(--u)*50);cursor:pointer;border-radius:calc(var(--u)*6);padding:0 calc(var(--u)*6)}
 .rk.narrow .rr{grid-template-columns:calc(var(--u)*20) calc(var(--u)*165) 1fr}
 .rr:hover{background:var(--gold-soft)}
@@ -184,7 +191,8 @@ function slide(id,section,inner,cls='',nav){
  return s}
 function fitH(el){el.style.fontSize=el.textContent.length>66?'calc(var(--u)*28)':''}
 function mk(canvas,cfg){const c=new Chart(canvas,cfg);charts.push(c);return c}
-const icon=k=>k&&D.icons[k]?`<img class="ic" src="${D.icons[k]}" alt="">`:'';
+const FLAGS=new Set(D.flags||[]);
+const icon=k=>k&&D.icons[k]?`<img class="ic${FLAGS.has(k)?' fl':''}" src="${D.icons[k]}" alt="">`:'';
 const spm=(r,k,ccy)=>(!ccy||ccy==='Local')&&r.spliced&&r.spliced.includes(k)?'<span class="sp">*</span>':'';
 const stl=r=>r.stale?`<span class="stl" title="The price has not changed since ${fmtD(r.stale)}. The source is not updating this price.">not updated since ${fmtD(r.stale)}</span>`:'';
 const vals=(c,h,ccy)=>c.rows.map(r=>ccy&&ccy!=='Local'?c.ccy[ccy][r.ticker][h]:r.r[h]);
@@ -250,7 +258,7 @@ function rankHTML(c,v,o={}){
  let last=null;
  const xs=idx.map(i=>v[i]),lo=Math.min(0,...xs),hi=Math.max(0,...xs),span=(hi-lo)||1;
  const L=o.level?14:22,W=100-2*L,pos=x=>L+(x-lo)/span*W,z=pos(0);
- return `<div class="rk${o.level?'':' narrow'}${grp?' grouped':''}">`+idx.map((i,k)=>{const r=c.rows[i],x=v[i],p=pos(x);
+ return `<div class="rk${o.level?'':' narrow'}${grp?' grouped':''}${!grp&&idx.length<=9?' roomy':''}">`+idx.map((i,k)=>{const r=c.rows[i],x=v[i],p=pos(x);
   let g='';if(grp&&r.group!==last){last=r.group;g=`<div class="rg">${icon(r.icon)}${r.group}</div>`}
   const lab=x>=0?`left:calc(${p}% + 6px)`:`right:calc(${100-p}% + 6px)`;
   return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${grp?'':k+1}</span>

@@ -53,15 +53,32 @@ def _eu_flag() -> str:
     stars = "".join(
         f'<polygon transform="translate({45 + 20 * math.cos(k * math.pi / 6):.2f},{30 + 20 * math.sin(k * math.pi / 6):.2f}) scale(3.3)" points="{pts}"/>'
         for k in range(12))
-    return _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 60"><rect width="90" height="60" fill="#003399"/>'
+    # square view of the star ring, so it fills the round flag like the others
+    return _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 0 60 60"><rect width="90" height="60" fill="#003399"/>'
                     f'<g fill="#FFCC00">{stars}</g></svg>')
 
 
 def _globe() -> str:
     """Globe for emerging markets / global ('un' in the credit config)."""
-    return _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4f7bb5" stroke-width="1.6">'
-                    '<circle cx="12" cy="12" r="10" fill="#e8eff8"/><ellipse cx="12" cy="12" rx="4.2" ry="10"/>'
-                    '<path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg>')
+    # fills its square, so it is the same size as the round flags
+    return _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4f7bb5" stroke-width="1.4">'
+                    '<rect width="24" height="24" fill="#e8eff8" stroke="none"/><circle cx="12" cy="12" r="8.6"/>'
+                    '<ellipse cx="12" cy="12" rx="3.6" ry="8.6"/><path d="M3.4 12h17.2M5 7.6h14M5 16.4h14"/></svg>')
+
+
+def _round_flag(path: Path, px: int = 96) -> str:
+    """Flag cut to a square (the US keeps its blue corner), drawn round by the page.
+    Upscaled with LANCZOS so the circle edge stays smooth."""
+    from PIL import Image
+
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    s = min(w, h)
+    x0 = 0 if path.stem == "us" else (w - s) // 2
+    im = im.crop((x0, (h - s) // 2, x0 + s, (h - s) // 2 + s)).resize((px, px), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 def _jpg_data_uri(path: Path, px: int) -> str:
@@ -74,11 +91,16 @@ def _jpg_data_uri(path: Path, px: int) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def flag_keys() -> list:
+    """Icons shown as round flags (the page adds the circle and a thin light border)."""
+    return ["eu", "un"] + sorted(p.stem for p in (REPO / "assets/flags").glob("*.png"))
+
+
 def icons() -> dict:
     """Country flags and crypto logos already in assets/, keyed like the perf configs."""
     out = {"eu": _eu_flag(), "un": _globe()}
     for p in sorted((REPO / "assets/flags").glob("*.png")):
-        out[p.stem] = _png_data_uri(p, 48)
+        out[p.stem] = _round_flag(p)
     for p in sorted((REPO / "assets/crypto").glob("*")):
         if p.suffix.lower() in (".png", ".jpeg", ".jpg"):
             out[p.stem] = _png_data_uri(p, 48)
@@ -87,7 +109,7 @@ def icons() -> dict:
 
 def render_html(data: dict) -> str:
     chartjs = (REPO / "assets/chart.umd.min.js").read_text()
-    data = {**data, "icons": icons()}
+    data = {**data, "icons": icons(), "flags": flag_keys()}
     return ((HERE / "template.html").read_text()
             .replace("/*__DATA__*/", "const D=" + json.dumps(data, separators=(",", ":")) + ";")
             .replace("/*__CHARTJS__*/", chartjs)
