@@ -35,8 +35,8 @@ One page, one message:
 
 Commodities come in three groups like the pptx (Energy, Green transition, Precious metals),
 ranked best to worst inside each group on the weekly page. Each has a round icon drawn inline:
-the chemical symbol on the metal's colour (Au, Ag, Pt, Pd, Cu, Li, Co, Mn, U), an oil drop or a
-gas flame; the group lines carry a small bolt, leaf or ingot.
+a plain dot in the commodity's colour (nothing written inside; WTI and Brent in different dark
+tones); the group lines carry a small bolt, leaf or ingot.
 
 Flags are round (cut square from `assets/flags`, drawn as a circle with a thin light border);
 the EU flag and the EM globe are drawn the same size. Weekly rankings with 9 rows or less
@@ -83,8 +83,15 @@ The real fix is a gold and silver series with a long history in the Bloomberg pu
 
 The price file is forward-filled, so a ticker that stops updating keeps its last value.
 When a price has not changed for more than 14 days (`STALE_DAYS` in `perf_data.py`), the
-deck shows "not updated since <date>" next to it and greys its values. On 2026-12-01 this
-is Manganese (IMRU5 Comdty, the September 2025 contract): last real change 12 Sep 2025.
+deck shows "not updated since <date>" next to it and greys its values.
+
+Manganese: the pptx ticker IMRU5 Comdty is the September 2025 contract, expired (stale since
+12 Sep 2025). The deck uses the live 1st generic of the same family, IMR1 Comdty (Zhengzhou
+silicon manganese, ZCE, CNY), from the hand export
+`data/bloomberg_manual/2026-12-03_manganese_IMR1.xlsx` in the Dropbox data folder (`IMR1_XLSX`
+in `perf_data.py`, or `IC_IMR1_XLSX`). The value used on each date is the last close on or before
+it. Without the file, Manganese stays on IMRU5. The figure check skips Manganese for this reason.
+To extend the series, add the new weeks to that file (same sheet and columns).
 
 ## Numbers
 

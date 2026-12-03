@@ -91,32 +91,18 @@ def _jpg_data_uri(path: Path, px: int) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-# commodity icons: a filled circle in the metal's colour with its chemical symbol (periodic-table style);
-# energy: an oil drop or a gas flame. Same round size and light ring as the flags.
-METALS = {  # key: (symbol, fill, text)
-    "cm_au": ("Au", "#d6b04c", "#4a3a10"), "cm_ag": ("Ag", "#c9cdd1", "#343a40"),
-    "cm_pt": ("Pt", "#cfdce5", "#34495a"), "cm_pd": ("Pd", "#8d959c", "#ffffff"),
-    "cm_cu": ("Cu", "#c46f38", "#ffffff"), "cm_li": ("Li", "#b8b2d8", "#2f2a55"),
-    "cm_co": ("Co", "#2f55a4", "#ffffff"), "cm_mn": ("Mn", "#a07a90", "#ffffff"),
-    "cm_u": ("U", "#b8cc3a", "#2c3606"),
+# commodity icons: a plain round dot in the commodity's colour (nothing written inside),
+# same round size and light ring as the flags. WTI and Brent get different dark tones.
+COMMODITY_DOTS = {
+    "cm_au": "#d6b04c", "cm_ag": "#c9cdd1", "cm_pt": "#cfdce5", "cm_pd": "#8d959c",
+    "cm_cu": "#c46f38", "cm_co": "#2f55a4", "cm_li": "#b8a9dc", "cm_mn": "#a07a90",
+    "cm_u": "#b8cc3a", "cm_wti": "#23272b", "cm_brent": "#5b3a26", "cm_gas": "#e0552b",
 }
-SVG_FONT = "Inter,Helvetica Neue,Helvetica,Arial,sans-serif"
 
 
 def commodity_icons() -> dict:
-    out = {}
-    for k, (sym, fill, ink) in METALS.items():
-        size = 30 if len(sym) == 1 else 26
-        out[k] = _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="{fill}"/>'
-                          f'<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="{SVG_FONT}" '
-                          f'font-weight="700" font-size="{size}" fill="{ink}" letter-spacing="-0.5">{sym}</text></svg>')
-    out["cm_oil"] = _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#343b42"/>'
-                             '<path d="M32 14C32 14 20 29 20 38a12 12 0 0 0 24 0c0-9-12-24-12-24z" fill="#f4f1ea"/>'
-                             '<path d="M26.5 39a5.5 5.5 0 0 0 5.5 5.5" stroke="#343b42" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>')
-    out["cm_gas"] = _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#e2702e"/>'
-                             '<path d="M33 12c1 8 11 12 11 25a12 12 0 0 1-24 0c0-6 3-9 5-12 0 4 2 6 4 7-1-8 2-15 4-20z" fill="#fff4e8"/>'
-                             '<path d="M32 33c2 3 6 5 6 9a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-2 0-4 1-6z" fill="#f6a15f"/></svg>')
-    return out
+    return {k: _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="{c}"/></svg>')
+            for k, c in COMMODITY_DOTS.items()}
 
 
 def group_icons() -> dict:

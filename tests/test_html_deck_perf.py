@@ -352,6 +352,11 @@ def test_commodities_grouped_with_round_icons(data):
     for r in co["rows"]:
         assert r["icon"] in ic and r["icon"] in fk, r["name"]      # drawn round, with the light ring
         assert ic[r["icon"]].startswith("data:image/svg+xml")       # inline: works offline
+    import base64
+    svgs = {k: base64.b64decode(ic[k].split(",", 1)[1]).decode() for k in {r["icon"] for r in co["rows"]}}
+    assert not any("<text" in v or "<path" in v for v in svgs.values())   # plain dots: nothing inside
+    wti, brent = (next(r["icon"] for r in co["rows"] if r["name"] == n) for n in ("Oil (WTI)", "Oil (Brent)"))
+    assert svgs[wti] != svgs[brent]
     for g in ("g_energy", "g_green", "g_precious"):
         assert ic[g].startswith("data:image/svg+xml")
 
@@ -361,3 +366,18 @@ def test_commodities_weekly_ranks_inside_each_group():
     t = (HERE / "template.html").read_text()
     assert "grouped:c.key==='rt'||c.key==='co',rankIn:c.key==='co'" in t
     assert "gs.indexOf(c.rows[a].group)-gs.indexOf(c.rows[b].group)||by(a,b)" in t
+
+
+
+def test_manganese_uses_live_imr1(data):
+    """Manganese: the pptx's IMRU5 (Sep 2025 contract) expired; the deck uses IMR1 from the hand export."""
+    from pathlib import Path
+    from html_deck import perf_data as P
+    if not Path(P.IMR1_XLSX).exists():
+        pytest.skip("IMR1 export not on this machine")
+    mn = next(r for r in _cls(data, "co")["rows"] if r["name"] == "Manganese")
+    assert mn["ticker"] == "IMR1 Comdty" and mn["replaces"] == "IMRU5 Comdty"
+    s = pd.read_excel(P.IMR1_XLSX, sheet_name="IMR1 Comdty").set_index("Date")["IMR1 Comdty"]
+    assert mn["stale"] is None
+    assert mn["level"] == float(s[s.index <= data["asof"]].iloc[-1])   # last close on or before the price date
+    assert mn["r"]["1W"] is not None and "Manganese" in _cls(data, "co")["paths"]["series"]   # 5Y: the test file is short
