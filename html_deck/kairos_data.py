@@ -4,6 +4,7 @@ Read only. Nothing here runs or changes the KAIROS job or its rules (locked, spe
 Inputs, in the Dropbox kairos/daily folder:
   kairos_us.json       series since 2025-01-02 (price, weight held, target), trades, track record
   signals_history.csv  one row per day: held, target, sigma21, dmas, rev_z, canary, trade
+  (and the input history from the KAIROS code itself, see kairos_inputs.py)
   test/kairos_us.json  an earlier run (used only for the track record, see below)
 
 The deck shows KAIROS as of the deck date:
@@ -16,6 +17,9 @@ from __future__ import annotations
 
 import csv
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -60,30 +64,62 @@ def _perf(folder: Path, asof: str) -> Optional[dict]:
     return best
 
 
-def _inputs(j: dict, csv_path: Path, day: str) -> dict:
+# The KAIROS code folder (the us-gauge worktree). Its own functions give the input history (kairos_inputs.py).
+KAIROS_CODE = Path(os.environ.get("KAIROS_CODE_DIR", "/Users/larazanella/Desktop/GitHub/Projects/ic_technical-us-gauge"))
+
+
+def _from_code(code_dir: Path, day: str, start: str) -> dict:
+    """Input history computed by the KAIROS code's own functions, in a separate process (read only)."""
+    env = {**os.environ, "PYTHONPATH": str(code_dir), "PYTHONDONTWRITEBYTECODE": "1"}
+    r = subprocess.run([sys.executable, str(Path(__file__).with_name("kairos_inputs.py")), day, start],
+                       cwd=code_dir, env=env, capture_output=True, text=True, timeout=600)
+    if r.returncode:
+        raise RuntimeError((r.stderr.strip().splitlines() or ["no message"])[-1])
+    return json.loads(r.stdout)
+
+
+def _same(h: dict, row: dict) -> bool:
+    """The last point equals the KAIROS file of that day (csv: rev_z to 4 decimals, sigma21 to 5)."""
+    tol = {"dmas": 1e-9, "rev_z": 6e-5, "sigma21": 6e-6}
+    return all(h[f][-1] is not None and abs(h[f][-1] - _f(row[f])) <= t for f, t in tol.items())
+
+
+def _inputs(j: dict, csv_path: Path, row: dict, code_dir: Optional[Path]) -> dict:
     """Daily history of the three inputs (DMAS, revisions z, 21-day volatility) up to the deck date.
-    kairos_us.json has no such series today; if the KAIROS job adds them (same names, aligned with
-    "dates"), they are used. Otherwise only the signals_history.csv rows exist (from 30 Nov 2026)."""
+    1. series in kairos_us.json, if the KAIROS job adds them (same names, aligned with "dates");
+    2. else the KAIROS code's own functions on its stored inputs (kairos_inputs.py), kept only if the last
+       point equals the signals_history.csv row of the deck date;
+    3. else the signals_history.csv rows (only from 30 Nov 2026), with the reason in "why"."""
+    day = row["date"]
     if all(k in j for k in ("dmas", "rev_z", "sigma21")):
         keep = [k for k, d in enumerate(j["dates"]) if d <= day]
         return {"src": "kairos_us.json", "dates": [j["dates"][k] for k in keep],
                 **{f: [j[f][k] for k in keep] for f in ("dmas", "rev_z", "sigma21")}}
+    why = "no KAIROS code folder"
+    if code_dir is not None and Path(code_dir).exists():
+        try:
+            h = _from_code(Path(code_dir), day, j["dates"][0])
+            if h["dates"] and h["dates"][-1] == day and _same(h, row):
+                return {"src": "kairos code", "dates": h["dates"], **{f: h[f] for f in ("dmas", "rev_z", "sigma21")}}
+            why = (f"the KAIROS code gives a different value on {day}" if h["dates"] and h["dates"][-1] == day
+                   else f"the KAIROS code data ends on {h['dates'][-1] if h['dates'] else '-'}, not {day}")
+        except Exception as e:  # noqa: BLE001 - shown as a note, the slide still builds
+            why = f"the KAIROS code failed: {type(e).__name__}: {e}"
     rows = sorted((r for r in csv.DictReader(open(csv_path, encoding="utf-8")) if r.get("date") and r["date"] <= day),
                   key=lambda r: r["date"])
-    return {"src": "signals_history.csv", "dates": [r["date"] for r in rows],
+    return {"src": "signals_history.csv", "why": why, "dates": [r["date"] for r in rows],
             **{f: [_f(r[f]) for r in rows] for f in ("dmas", "rev_z", "sigma21")}}
 
 
-def next_month_day(asof: str) -> str:
-    """First weekday of the next month (the cash check day). Copied from build_core_slide.py (v7 slide)."""
+def check_month(asof: str) -> str:
+    """Month of the next cash check. KAIROS checks on the first trading day of each month (run_fast.states:
+    the first S&P trading day of a new month sets the state; the KAIROS email says "the first trading day of
+    the month"). The deck gives the month only: KAIROS has no holiday calendar for future days."""
     from datetime import date, timedelta
-    first = (date.fromisoformat(asof).replace(day=1) + timedelta(days=32)).replace(day=1)
-    while first.weekday() > 4:
-        first += timedelta(days=1)
-    return first.isoformat()
+    return (date.fromisoformat(asof).replace(day=1) + timedelta(days=32)).strftime("%B")
 
 
-def kairos(folder: Path, asof: str) -> dict:
+def kairos(folder: Path, asof: str, code_dir: Optional[Path] = KAIROS_CODE) -> dict:
     folder = Path(folder)
     j = json.loads((folder / "kairos_us.json").read_text(encoding="utf-8"))
     r = _row(folder / "signals_history.csv", asof)
@@ -105,8 +141,8 @@ def kairos(folder: Path, asof: str) -> dict:
                 "canary": cv, "light": None if cv is None else "Green" if cv == 1 else "Amber" if cv == .5 else "Red"},
         "levels": trade_levels(after),
         "perf": _perf(folder, day),
-        "inputs": _inputs(j, folder / "signals_history.csv", day),
-        "cash_day": next_month_day(day),
+        "inputs": _inputs(j, folder / "signals_history.csv", r, code_dir),
+        "check_month": check_month(day),
         # early buy-back inputs exist only for the newest KAIROS run: shown with that run's date
         "latest": {"asof": j.get("asof"), **{k: j.get("now", {}).get(k) for k in ("vix", "fall_1y", "breadth_ratio")}},
         "periods": [{k: (None if isinstance(v, float) and v != v else v) for k, v in q.items()}   # NaN -> None

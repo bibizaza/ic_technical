@@ -497,7 +497,7 @@ def _kairos_dir(tmp_path, last="2026-12-02"):
 
 def _kairos(tmp_path):
     from html_deck.kairos_data import kairos
-    return kairos(_kairos_dir(tmp_path), "2026-12-01")
+    return kairos(_kairos_dir(tmp_path), "2026-12-01", code_dir=None)
 
 
 def test_kairos_trade_levels_same_as_kairos_email():
@@ -523,7 +523,7 @@ def test_kairos_cut_at_the_deck_date(tmp_path):
 
 def test_kairos_new_signal_on_the_deck_date(tmp_path):
     from html_deck.kairos_data import kairos
-    k = kairos(_kairos_dir(tmp_path), "2026-12-02")
+    k = kairos(_kairos_dir(tmp_path), "2026-12-02", code_dir=None)
     assert k["new"]["to"] == 0.4 and k["now"]["after"] == 0.4 and k["levels"]["cut_to"] == 0.3
 
 
@@ -551,4 +551,27 @@ def test_kairos_clean_view_and_details_on_click():
 def test_kairos_inputs_history_and_backtest_periods(tmp_path):
     k = _kairos(tmp_path)
     assert k["inputs"]["src"] == "signals_history.csv" and k["inputs"]["dates"] == ["2026-11-30", "2026-12-01"]
-    assert k["cash_day"] == "2027-01-01" and k["ma200"] is None   # the small test file has no ma200
+    assert k["inputs"]["why"] == "no KAIROS code folder"
+    assert k["check_month"] == "January" and k["ma200"] is None   # the small test file has no ma200
+
+
+def test_kairos_inputs_from_the_kairos_code_only_if_the_last_point_matches(tmp_path, monkeypatch):
+    """The KAIROS code's own history is used when its last point equals the KAIROS file of the deck date."""
+    import html_deck.kairos_data as K
+    hist = {"dates": ["2025-01-02", "2026-11-30", "2026-12-01"], "dmas": [60.0, 23.0, 28.0],
+            "rev_z": [0.06, 0.6264, 0.71482], "sigma21": [0.14, 0.3177, 0.314053], "problems": []}
+    monkeypatch.setattr(K, "_from_code", lambda code_dir, day, start: hist)
+    k = K.kairos(_kairos_dir(tmp_path), "2026-12-01", code_dir=tmp_path)
+    assert k["inputs"]["src"] == "kairos code" and k["inputs"]["dates"][0] == "2025-01-02"
+    assert k["inputs"]["dmas"][-1] == k["now"]["dmas"] == 28.0
+    monkeypatch.setattr(K, "_from_code", lambda code_dir, day, start: {**hist, "dmas": [60.0, 23.0, 27.0]})
+    k = K.kairos(_kairos_dir(tmp_path), "2026-12-01", code_dir=tmp_path)
+    assert k["inputs"]["src"] == "signals_history.csv" and "different value" in k["inputs"]["why"]
+
+
+def test_kairos_panels_checked_and_cash_check_day():
+    from html_deck.build import HERE, PANEL_CHECK_JS
+    t = (HERE / "template.html").read_text()
+    assert "openK(k)" in PANEL_CHECK_JS and "runs out of its cell" in PANEL_CHECK_JS
+    assert ".dt .kx table{table-layout:auto}" in t and 'table class="per"' in t
+    assert "cash_day" not in t and t.count("on the first trading day of ${KA.check_month}") == 2

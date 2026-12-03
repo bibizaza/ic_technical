@@ -187,6 +187,24 @@ NAME_CHECK_JS = """() => {
   return bad; }"""
 
 
+# KAIROS panels (they open on a click): open each one and check that no text runs out of its table cell
+# (it would overlap the next column) and that nothing is wider than the panel.
+PANEL_CHECK_JS = """() => {
+  if (typeof openK !== 'function' || !document.querySelector('#tx_kairos')) return [];
+  const bad = [], rg = document.createRange();
+  for (const k of ['trade', 'perf', 'dmas', 'rev', 'vol']) {
+    openK(k);
+    const box = document.querySelector('#dbody');
+    box.querySelectorAll('td, th').forEach(el => { rg.selectNodeContents(el); const cs = getComputedStyle(el);
+      const room = el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (el.offsetWidth && rg.getBoundingClientRect().width > room + 1)
+        bad.push('KAIROS panel ' + k + ': text runs out of its cell: ' + el.innerText.trim().slice(0, 40)); });
+    box.querySelectorAll('.dt, .kx').forEach(c => { if (c.scrollWidth > c.clientWidth + 1)
+      bad.push('KAIROS panel ' + k + ': text wider than the panel'); });
+  }
+  document.body.classList.remove('open');
+  return bad; }"""
+
 def check_names(html_path: Path, sizes=((1280, 720), (1440, 900)), extra_css: str = "") -> list:
     """Names that do not fit their column, at each size and in the PDF view. Empty = all fine."""
     from playwright.sync_api import sync_playwright
@@ -202,9 +220,11 @@ def check_names(html_path: Path, sizes=((1280, 720), (1440, 900)), extra_css: st
                 pg.evaluate("document.fonts.ready.then(()=>window.fitNames&&window.fitNames())")
             pg.wait_for_timeout(400)
             bad += [f"{w}x{h} {x}" for x in pg.evaluate(NAME_CHECK_JS)]
+            bad += [f"{w}x{h} {x}" for x in pg.evaluate(PANEL_CHECK_JS)]
             pg.evaluate("document.body.classList.add('present'); window.dispatchEvent(new Event('resize'))")
             pg.wait_for_timeout(200)
             bad += [f"{w}x{h} full screen {x}" for x in pg.evaluate(NAME_CHECK_JS)]
+            bad += [f"{w}x{h} full screen {x}" for x in pg.evaluate(PANEL_CHECK_JS)]
             pg.close()
         pg = b.new_page(viewport={"width": 1280, "height": 800})
         pg.goto(html_path.resolve().as_uri())
@@ -305,6 +325,9 @@ def main(argv=None) -> int:
         print(f"ERROR KAIROS: {data['kairos']['error']}")
     elif data["kairos"]["asof"] != (data["asof"] or asof.isoformat()):
         print(f"WARNING: KAIROS has no signal on {data['asof']}; the slide shows {data['kairos']['asof']}")
+    if not data["kairos"].get("error"):
+        I = data["kairos"]["inputs"]
+        print(f"KAIROS inputs: {len(I['dates'])} days from {I['src']}" + (f" ({I['why']})" if I.get("why") else ""))
     if data["tech"].get("error"):
         failed.append("Technical")
         print(f"ERROR Technical: {data['tech']['error']}")
@@ -324,7 +347,7 @@ def main(argv=None) -> int:
         for x in cut:
             print("   ", x)
         return 1
-    print("Names: every name shows in full; the nutshell table fits; YTD labels do not overlap; KAIROS text fits (1280x720, 1440x900, full screen, PDF)")
+    print("Names: every name shows in full; the nutshell table fits; YTD labels do not overlap; KAIROS text fits, panels included (1280x720, 1440x900, full screen, PDF)")
     if failed:
         print(f"WARNING: no data for {', '.join(failed)} (see the error above). The slide says so.")
         return 1

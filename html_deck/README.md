@@ -100,11 +100,15 @@ of `signals_history.csv`. The trade levels use the formula copied from `research
 15% / (w - 7.5 points), raise to w + 10 points below 15% / (w + 7.5 points). The track record is not in the
 csv: it comes from the newest `kairos_us.json` (main or `test/`) dated on or before the deck date, and the
 slide names that date. The input histories (DMAS, revisions z, volatility) are not in kairos_us.json
-today: the tiles' panels show the `signals_history.csv` rows (from 30 Nov 2026) and say so; if the KAIROS
-job adds `dmas`, `rev_z`, `sigma21` series to the json, they are used.
+today. The tiles' panels get them since Jan 2025 from the KAIROS code itself (`kairos_inputs.py`, run in a
+separate process in the us-gauge worktree, or `KAIROS_CODE_DIR`): its own functions on its stored inputs,
+read only (no email, no file written). They are kept only if the last point equals the deck date's row of
+`signals_history.csv`; otherwise the panel shows those csv rows and says why (the build prints the source).
+If the KAIROS job adds `dmas`, `rev_z`, `sigma21` series to the json, they are used first.
+The cash check is on the first trading day of the month (as in the KAIROS code); the deck names the month.
 
 The build also fails if the nutshell table is taller than its card, if two YTD labels overlap,
-or if text does not fit a KAIROS card.
+or if text does not fit a KAIROS card or runs out of a table cell in a KAIROS panel (each panel is opened).
 
 Press F for full screen; arrow keys move between slides; Esc leaves.
 
