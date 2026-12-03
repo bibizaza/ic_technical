@@ -33,6 +33,11 @@ One page, one message:
    (default YTD; rates: pptx order). Groups (rates by country, credit IG/HY, commodity types) stay together.
    Equities have a Local / In EUR / In CHF switch here (the pptx FX impact view).
 
+Commodities come in three groups like the pptx (Energy, Green transition, Precious metals),
+ranked best to worst inside each group on the weekly page. Each has a round icon drawn inline:
+the chemical symbol on the metal's colour (Au, Ag, Pt, Pd, Cu, Li, Co, Mn, U), an oil drop or a
+gas flame; the group lines carry a small bolt, leaf or ingot.
+
 Flags are round (cut square from `assets/flags`, drawn as a circle with a thin light border);
 the EU flag and the EM globe are drawn the same size. Weekly rankings with 9 rows or less
 spread their rows over the card (taller rows, thicker bars).

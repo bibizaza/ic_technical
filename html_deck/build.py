@@ -91,14 +91,52 @@ def _jpg_data_uri(path: Path, px: int) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+# commodity icons: a filled circle in the metal's colour with its chemical symbol (periodic-table style);
+# energy: an oil drop or a gas flame. Same round size and light ring as the flags.
+METALS = {  # key: (symbol, fill, text)
+    "cm_au": ("Au", "#d6b04c", "#4a3a10"), "cm_ag": ("Ag", "#c9cdd1", "#343a40"),
+    "cm_pt": ("Pt", "#cfdce5", "#34495a"), "cm_pd": ("Pd", "#8d959c", "#ffffff"),
+    "cm_cu": ("Cu", "#c46f38", "#ffffff"), "cm_li": ("Li", "#b8b2d8", "#2f2a55"),
+    "cm_co": ("Co", "#2f55a4", "#ffffff"), "cm_mn": ("Mn", "#a07a90", "#ffffff"),
+    "cm_u": ("U", "#b8cc3a", "#2c3606"),
+}
+SVG_FONT = "Inter,Helvetica Neue,Helvetica,Arial,sans-serif"
+
+
+def commodity_icons() -> dict:
+    out = {}
+    for k, (sym, fill, ink) in METALS.items():
+        size = 30 if len(sym) == 1 else 26
+        out[k] = _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="{fill}"/>'
+                          f'<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-family="{SVG_FONT}" '
+                          f'font-weight="700" font-size="{size}" fill="{ink}" letter-spacing="-0.5">{sym}</text></svg>')
+    out["cm_oil"] = _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#343b42"/>'
+                             '<path d="M32 14C32 14 20 29 20 38a12 12 0 0 0 24 0c0-9-12-24-12-24z" fill="#f4f1ea"/>'
+                             '<path d="M26.5 39a5.5 5.5 0 0 0 5.5 5.5" stroke="#343b42" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>')
+    out["cm_gas"] = _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#e2702e"/>'
+                             '<path d="M33 12c1 8 11 12 11 25a12 12 0 0 1-24 0c0-6 3-9 5-12 0 4 2 6 4 7-1-8 2-15 4-20z" fill="#fff4e8"/>'
+                             '<path d="M32 33c2 3 6 5 6 9a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-2 0-4 1-6z" fill="#f6a15f"/></svg>')
+    return out
+
+
+def group_icons() -> dict:
+    """Small line icons next to the commodity group lines (gold, no circle): bolt, leaf, ingot."""
+    st = 'fill="none" stroke="#97752c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'
+    return {
+        "g_energy": _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {st}><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>'),
+        "g_green": _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {st}><path d="M5 19c0-8 5-14 15-15 0 10-6 15-13 15z"/><path d="M5 19 13 11"/></svg>'),
+        "g_precious": _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {st}><path d="M7 8h10l4 9H3z"/><path d="M9.5 8 8 17M14.5 8 16 17"/></svg>'),
+    }
+
+
 def flag_keys() -> list:
     """Icons shown as round flags (the page adds the circle and a thin light border)."""
-    return ["eu", "un"] + sorted(p.stem for p in (REPO / "assets/flags").glob("*.png"))
+    return ["eu", "un"] + sorted(p.stem for p in (REPO / "assets/flags").glob("*.png")) + sorted(commodity_icons())
 
 
 def icons() -> dict:
     """Country flags and crypto logos already in assets/, keyed like the perf configs."""
-    out = {"eu": _eu_flag(), "un": _globe()}
+    out = {"eu": _eu_flag(), "un": _globe(), **commodity_icons(), **group_icons()}
     for p in sorted((REPO / "assets/flags").glob("*.png")):
         out[p.stem] = _round_flag(p)
     for p in sorted((REPO / "assets/crypto").glob("*")):

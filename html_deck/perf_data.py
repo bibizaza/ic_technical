@@ -300,6 +300,15 @@ def credit(excel_path: str, price_mode: str) -> dict:
 
 
 # --------------------------------------------------------------------------- commodities
+# round icon per commodity (drawn in build.commodity_icons): chemical symbol for metals, drop / flame for energy
+COMMODITY_ICON = {
+    "CL1 Comdty": "cm_oil", "CO1 Comdty": "cm_oil", "TTFG1MON OECM Index": "cm_gas",
+    "UXA1 Comdty": "cm_u", "LMY1 Comdty": "cm_li", "IMRU5 Comdty": "cm_mn", "LP1 Comdty": "cm_cu",
+    "CVT1 Comdty": "cm_co", "GCA Comdty": "cm_au", "SIA Comdty": "cm_ag", "XPT Comdty": "cm_pt",
+    "XPD Curncy": "cm_pd",
+}
+
+
 def commodities(excel_path: str, price_mode: str) -> dict:
     from performance import commodity_perf as m
 
@@ -307,7 +316,7 @@ def commodities(excel_path: str, price_mode: str) -> dict:
     for cat in m.COMMODITY_CATEGORIES:
         for it in cat["items"]:
             names[it["ticker"]] = it["name"]
-            meta[it["ticker"]] = {"name": it["name"], "group": cat["name"]}
+            meta[it["ticker"]] = {"name": it["name"], "group": cat["name"], "icon": COMMODITY_ICON.get(it["ticker"])}
     ytd_cfg = m.COMMODITY_YTD_CONFIG
     df = m._load_price_data(excel_path, list(names))
     df, used = adjust_prices_for_mode(df, price_mode)
@@ -330,6 +339,7 @@ def commodities(excel_path: str, price_mode: str) -> dict:
         foot = ("* Gold and silver 3Y / 5Y: the Bloomberg futures history starts in mid-2024. "
                 "Older years use spot gold and silver.")
     return {"key": "co", "foot": foot, "title": "Commodities", "unit": "%", "sort": False, "rows": rows,
+            "note": "Energy, green transition and precious metals.",
             "paths": ytd_paths(df, names),
             "path_default": [c["name"] for t, c in ytd_cfg.items() if t in names],
             "colors": {c["name"]: c["color"] for c in ytd_cfg.values()}, "asof": _d(used)}

@@ -262,7 +262,8 @@ def test_rates_table_grouped_by_country_like_weekly():
     from html_deck.build import HERE
     t = (HERE / "template.html").read_text()
     assert "${RT?(r.tenor||r.name):icon(r.icon)+(r.region||r.name)}" in t     # row label: 2Y / 10Y / 30Y
-    assert "<span class=\"rgl\">${icon(r.icon)}${r.group}</span>" in t  # group line: flag + country
+    assert "<span class=\"rgl\">${gicon(c,r)}${r.group}</span>" in t  # group line: flag + country
+    assert "GICON[r.group]&&D.icons[GICON[r.group]]?" in t and ":icon(r.icon);" in t  # rates fall back to the flag
     assert ".pt.bycty tr.grp td{border-top:1px solid var(--line)" in t   # thin line between groups
 
 
@@ -339,3 +340,24 @@ def test_no_name_is_cut(data, tmp_path, font):
     html.write_text(render_html(data), encoding="utf-8")
     assert check_names(html, extra_css=font) == []
     assert "text-overflow:ellipsis" not in html.read_text()  # names and values: check_names tests every cell
+
+
+def test_commodities_grouped_with_round_icons(data):
+    """Commodities: three groups like the pptx, one round inline icon per name (same size as the flags)."""
+    from html_deck.build import icons, flag_keys
+    co = _cls(data, "co")
+    groups = list(dict.fromkeys(r["group"] for r in co["rows"]))
+    assert groups == ["Energy", "Green Transition", "Precious Metals"]
+    ic, fk = icons(), set(flag_keys())
+    for r in co["rows"]:
+        assert r["icon"] in ic and r["icon"] in fk, r["name"]      # drawn round, with the light ring
+        assert ic[r["icon"]].startswith("data:image/svg+xml")       # inline: works offline
+    for g in ("g_energy", "g_green", "g_precious"):
+        assert ic[g].startswith("data:image/svg+xml")
+
+
+def test_commodities_weekly_ranks_inside_each_group():
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    assert "grouped:c.key==='rt'||c.key==='co',rankIn:c.key==='co'" in t
+    assert "gs.indexOf(c.rows[a].group)-gs.indexOf(c.rows[b].group)||by(a,b)" in t

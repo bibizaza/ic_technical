@@ -67,6 +67,7 @@ table{border-collapse:collapse;width:100%}
 .pt tr.grp td{font-size:calc(var(--u)*10.5);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700;padding-top:calc(var(--u)*7);border-top:none;text-align:left}
 /* rates table: like the weekly slide, one flag + country line per group, a thin line between groups, no line between maturities */
 .pt.bycty td{border-top:none}.pt.bycty tr.grp td{border-top:1px solid var(--line);font-size:calc(var(--u)*11);padding-top:calc(var(--u)*5);padding-bottom:calc(var(--u)*1)}
+.pt .rgl{display:inline-flex;align-items:center;gap:calc(var(--u)*6)}.gi{width:calc(var(--u)*15);height:calc(var(--u)*15);flex:none}
 .pt.bycty .rgl{display:inline-flex;align-items:center;gap:calc(var(--u)*6)}.pt.bycty .rgl .ic{width:calc(var(--u)*20);height:calc(var(--u)*14);object-fit:cover;margin:0;vertical-align:0}
 .ic{width:calc(var(--u)*17);height:calc(var(--u)*17);object-fit:contain;vertical-align:-.2em;margin-right:calc(var(--u)*6);border-radius:2px}
 /* round flags (and the EM globe): a little bigger, with a thin light ring so white parts show */
@@ -120,6 +121,8 @@ body.open .drawer{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}b
  padding:calc(var(--u)*5) calc(var(--u)*6) calc(var(--u)*1);border-top:1px solid var(--line);flex:none}
 .rg:first-child{border-top:none}.rg .ic{width:calc(var(--u)*20);height:calc(var(--u)*14);object-fit:cover}
 .rk.grouped .rr{max-height:calc(var(--u)*30)}.rk.grouped .rr .n{font-size:calc(var(--u)*14)}
+/* commodities: three groups, ranked inside each; rows grow to fill the card */
+.rk.grouped.ranked .rr{max-height:calc(var(--u)*44)}.rk.grouped.ranked .rr .n{font-size:calc(var(--u)*15)}
 .sp{color:var(--gold);font-weight:700}
 .stl{display:inline-block;margin-left:calc(var(--u)*6);padding:0 calc(var(--u)*5);border-radius:calc(var(--u)*4);background:#f6e7d3;color:#8a4b14;font-size:.68em;font-weight:700;vertical-align:.1em;white-space:nowrap}
 tr.stale td:not(:first-child),.rr.stale .lv{opacity:.45}
@@ -210,6 +213,9 @@ function slide(id,section,inner,cls='',nav){
 function fitH(el){el.style.fontSize=el.textContent.length>66?'calc(var(--u)*28)':''}
 function mk(canvas,cfg){const c=new Chart(canvas,cfg);charts.push(c);return c}
 const FLAGS=new Set(D.flags||[]);
+/* group line icon: the country flag (rates) or a small line icon (commodity groups) */
+const GICON={'Energy':'g_energy','Green Transition':'g_green','Precious Metals':'g_precious'};
+const gicon=(c,r)=>GICON[r.group]&&D.icons[GICON[r.group]]?`<img class="gi" src="${D.icons[GICON[r.group]]}" alt="">`:icon(r.icon);
 const icon=k=>k&&D.icons[k]?`<img class="ic${FLAGS.has(k)?' fl':''}" src="${D.icons[k]}" alt="">`:'';
 const spm=(r,k,ccy)=>(!ccy||ccy==='Local')&&r.spliced&&r.spliced.includes(k)?'<span class="sp">*</span>':'';
 const stl=r=>r.stale?`<span class="stl" title="The price has not changed since ${fmtD(r.stale)}. The source is not updating this price.">not updated since ${fmtD(r.stale)}</span>`:'';
@@ -250,7 +256,7 @@ function tableHTML(c,o={}){
  const th=k=>`<th class="${k===sort?'sel ':''}${o.live?'srt':''}" data-k="${k}">${LAB(k)}${k===sort&&o.live?`<span class="ar">${c.invert?'▲':'▼'}</span>`:''}</th>`;
  let last=null,out=`<table class="pt${c.rows.length>12?' dense':''}${RT?' bycty':''}"><tr><th class="cn">Name</th>${ccyOn?'':`<th class="cl">${c.key==='rt'?'Yield':'Level'}</th>`}${cols.map(th).join('')}</tr>`;
  order.forEach(i=>{const r=c.rows[i];
-  if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${RT?`<span class="rgl">${icon(r.icon)}${r.group}</span>`:r.group}</td></tr>`}
+  if(r.group&&r.group!==last){last=r.group;out+=`<tr class="grp"><td colspan="${cols.length+(ccyOn?1:2)}">${RT||GICON[r.group]?`<span class="rgl">${gicon(c,r)}${r.group}</span>`:r.group}</td></tr>`}
   out+=`<tr class="row${r.stale?' stale':''}" onclick="openRow('${c.key}',${i})"><td>${RT?(r.tenor||r.name):icon(r.icon)+(r.region||r.name)}${r.ccy&&!ccyOn?`<span class="cc">${r.ccy}</span>`:''}${stl(r)}</td>${ccyOn?'':`<td class="lv">${fl(r.level,c.key)}</td>`}`+
    cols.map(k=>{const v=val(r,k);return `<td class="${k===sort?'sel':''}" style="${heat(c,v,mx[k])}">${fv(v,c.unit,undefined,true)}${spm(r,k,ccy)}</td>`}).join('')+'</tr>'});
  return out+'</table>'}
@@ -270,17 +276,19 @@ function cmap(c){if(CMAP[c.key])return CMAP[c.key];const m={};
  return CMAP[c.key]=m}
 /* the ranking: best at the top, one row per name, value at the end of the bar */
 function rankHTML(c,v,o={}){
- const grp=!!o.grouped;
+ const grp=!!o.grouped,rin=grp&&o.rankIn;  /* rankIn: best to worst inside each group (commodities) */
  const idx=c.rows.map((_,i)=>i).filter(i=>v[i]!=null);
- if(!grp)idx.sort((a,b)=>c.invert?v[a]-v[b]:v[b]-v[a]);  /* rates: keep the pptx order, by country */
- let last=null;
+ const gs=[...new Set(c.rows.map(r=>r.group||''))],by=(a,b)=>c.invert?v[a]-v[b]:v[b]-v[a];
+ if(!grp)idx.sort(by);  /* rates: keep the pptx order, by country */
+ if(rin)idx.sort((a,b)=>gs.indexOf(c.rows[a].group)-gs.indexOf(c.rows[b].group)||by(a,b)||a-b);
+ let last=null,kg=0;
  const xs=idx.map(i=>v[i]),lo=Math.min(0,...xs),hi=Math.max(0,...xs),span=(hi-lo)||1;
  const L=o.level?14:22,W=100-2*L,pos=x=>L+(x-lo)/span*W,z=pos(0);
- return `<div class="rk${o.level?'':' narrow'}${grp?' grouped':''}${!grp&&idx.length<=9?' roomy':''}">`+idx.map((i,k)=>{const r=c.rows[i],x=v[i],p=pos(x);
-  let g='';if(grp&&r.group!==last){last=r.group;g=`<div class="rg">${icon(r.icon)}${r.group}</div>`}
+ return `<div class="rk${o.level?'':' narrow'}${grp?' grouped':''}${rin?' ranked':''}${!grp&&idx.length<=9?' roomy':''}">`+idx.map((i,k)=>{const r=c.rows[i],x=v[i],p=pos(x);
+  let g='';if(grp&&r.group!==last){last=r.group;kg=0;g=`<div class="rg">${gicon(c,r)}${r.group}</div>`}kg++;
   const lab=x>=0?`left:calc(${p}% + 6px)`:`right:calc(${100-p}% + 6px)`;
-  return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${grp?'':k+1}</span>
-   <span class="n">${grp?(r.tenor||r.name):icon(r.icon)+(r.label||r.name)}</span>
+  return g+`<div class="rr${r.stale?' stale':''}" data-n="${r.name}" onclick="openRow('${c.key}',${i})"><span class="k">${rin?kg:grp?'':k+1}</span>
+   <span class="n">${grp&&r.tenor?r.tenor:icon(r.icon)+(r.label||r.name)}</span>
    ${r.stale?`<span class="ba"><span class="v" style="left:calc(${z}% + 6px);color:var(--dim)">${fv(x,c.unit,o.dec,true)} ${stl(r)}</span></span>`:''}<span class="ba"${r.stale?' style="display:none"':''}><i class="z" style="left:${z}%"></i><i class="b" style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%;background:${col(c,x)}"></i>
    <span class="v" style="${lab};color:${col(c,x)}">${fv(x,c.unit,o.dec,true)}</span></span>
    ${o.level?`<span class="lv">${fl(r.level,c.key)}</span>`:''}</div>`}).join('')+'</div>'}
@@ -301,10 +309,10 @@ let pg=0;
 CL.forEach(c=>{
  /* page 1: this week only, ranked */
  slide('p_'+c.key,label('Performance','Weekly',PDFNAME[c.key]||c.title),`<h2>${c.error?'No data':headline(c,'1W')}</h2>
- <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'':'Ranked from best to worst. '}Click a name for all periods.</p>
+ <p class="sub">${c.note?c.note+' ':''}${c.key==='rt'?'':c.key==='co'?'Ranked from best to worst in each group. ':'Ranked from best to worst. '}Click a name for all periods.</p>
  ${c.error?`<div class="err">This slide has no data: ${c.error}</div>`:`<div class="body"><div class="card" style="flex:1;display:flex;flex-direction:column">
   <div class="rkh"><span></span><span>Name</span><span>1-week ${c.unit==='bp'?'change in yield (bp)':'return'}</span><span>${c.key==='rt'?'Yield':'Level'}</span></div>
-  ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt',dec:c.key==='rt'?1:undefined})}</div></div>`}
+  ${rankHTML(c,vals(c,'1W'),{level:true,grouped:c.key==='rt'||c.key==='co',rankIn:c.key==='co',dec:c.key==='rt'?1:undefined})}</div></div>`}
  <p class="src">${srcTxt(c,'Local',false)}</p>`,'',[String(++pg),c.title+': week']);
 
  /* slide 2: all periods in one table (3Y and 5Y side by side); click a column to rank by it */
