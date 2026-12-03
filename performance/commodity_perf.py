@@ -210,7 +210,7 @@ def create_weekly_performance_chart(
         # Green Transition
         "UXA1 Comdty": "Uranium",
         "LMY1 Comdty": "Lithium",
-        "IMRU5 Comdty": "Manganese",
+        "IMR1 Comdty": "Manganese",
         "LP1 Comdty": "Copper",
         "CVT1 Comdty": "Cobalt",
         # Precious Metals
@@ -235,7 +235,7 @@ def create_weekly_performance_chart(
         "TTFG1MON OECM Index": "Energy",
         "UXA1 Comdty": "Green Transition",
         "LMY1 Comdty": "Green Transition",
-        "IMRU5 Comdty": "Green Transition",
+        "IMR1 Comdty": "Green Transition",
         "LP1 Comdty": "Green Transition",
         "CVT1 Comdty": "Green Transition",
         "GCA Comdty": "Precious Metals",
@@ -322,7 +322,7 @@ def create_historical_performance_table(
         # Green Transition
         "UXA1 Comdty": "Uranium",
         "LMY1 Comdty": "Lithium",
-        "IMRU5 Comdty": "Manganese",
+        "IMR1 Comdty": "Manganese",
         "LP1 Comdty": "Copper",
         "CVT1 Comdty": "Cobalt",
         # Precious Metals
@@ -536,7 +536,7 @@ COMMODITY_CATEGORIES = [
         "items": [
             {"ticker": "UXA1 Comdty", "name": "Uranium", "icon": "☢️"},
             {"ticker": "LMY1 Comdty", "name": "Lithium", "icon": "🔋"},
-            {"ticker": "IMRU5 Comdty", "name": "Manganese", "icon": "⚡"},
+            {"ticker": "IMR1 Comdty", "name": "Manganese", "icon": "⚡"},
             {"ticker": "LP1 Comdty", "name": "Copper", "icon": "🔶"},
             {"ticker": "CVT1 Comdty", "name": "Cobalt", "icon": "💎"},
         ]
