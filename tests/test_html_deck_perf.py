@@ -681,7 +681,7 @@ def test_kairos_by_year_view_and_calmar_columns():
     t = (HERE / "template.html").read_text()
     for k in ('data-p="By year"', "function ktBYDraw", "function ktBYSummary", "` (from ${fmtD(y.start)", "` (to ${fmtD(y.end)", "type:'bar'", 'class="yr"', "tr.dy",
               "Calmar = return a year ÷ worst fall. Sharpe = return above T-bills ÷ volatility. Backtest, not live results.",
-              "<th>Calmar</th>", "${sh(q.core_calmar)}", "${sh(q.bh_calmar)}"):
+              "In a year with a loss, Sharpe is not a good comparison: a lower volatility makes it more negative.", "<th>Calmar</th>", "${sh(q.core_calmar)}", "${sh(q.bh_calmar)}"):
         assert k in t, k
 
 

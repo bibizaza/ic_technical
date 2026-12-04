@@ -709,7 +709,7 @@ function ktBYDraw(){const Y=KA.backtest.years,n=Y.length,pp=x=>x==null?'–':sgn
  $('#ktbt').innerHTML=`<p class="kys">${ktBYSummary(Y)}</p><table class="yr"><thead><tr><th></th><th class="g" colspan="3">Return</th><th class="g" colspan="2">Worst fall</th><th class="g" colspan="2">Sharpe</th><th class="g" colspan="2">Calmar</th></tr>
   <tr><th>Year</th><th>KAIROS</th><th>S&amp;P 500</th><th>Difference</th><th>KAIROS</th><th>S&amp;P 500</th><th>KAIROS</th><th>S&amp;P 500</th><th>KAIROS</th><th>S&amp;P 500</th></tr></thead><tbody>${rows}</tbody></table>`;
  const cashY=Y.filter(y=>y.core_all_cash&&y.core_sharpe==null).map(y=>y.year);
- $('#ktbn').innerHTML='Calmar = return a year ÷ worst fall. Sharpe = return above T-bills ÷ volatility. Backtest, not live results. Shaded rows: years the S&amp;P 500 fell.'+
+ $('#ktbn').innerHTML='Calmar = return a year ÷ worst fall. Sharpe = return above T-bills ÷ volatility. Backtest, not live results. Shaded rows: years the S&amp;P 500 fell. In a year with a loss, Sharpe is not a good comparison: a lower volatility makes it more negative.'+
   (cashY.length?` KAIROS Sharpe “–” in ${cashY.join(', ')}: in T-bills the whole year, so no return above T-bills.`:'')}
 function openKT(view){if(view)KTS.view=view;if(!KBT())KTS.view='ta';
  $('#dbody').innerHTML=`<div class="dt kta"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3 id="ktt"></h3><p class="lead" id="ktlead"></p></div>
