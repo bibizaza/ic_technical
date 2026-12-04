@@ -77,7 +77,11 @@ Three slides after Performance (side menu group TECHNICAL).
    the ring (% invested, S&P 500 / T-bills), three tiles (trend, earnings, volatility), the S&P 500 with
    its 200-day average, and the share invested (trade dates marked). The rest opens on a click:
    the ring card shows what would make us trade, a tile shows that input's history and rule, and
-   "Track record" shows this year, the last 3 trades and the backtest periods. The PDF prints the clean
+   "Track record" shows this year, the last 3 trades and the backtest periods. A click on the S&P 500 chart
+   opens a technical analysis pop-up (as in the first HTML pilot): 50-, 100- and 200-day averages on or off,
+   one lower panel (share invested, RSI 14 or MACD 12/26/9), and one plain-English line per indicator. The
+   50- and 100-day averages are simple averages of the deck's closes (from 2 Jan 2025, so they start in March
+   and May 2025); the 200-day average is the KAIROS one. The PDF prints the clean
    view, plus an appendix page with the trade rules and the track record.
 
 Data (`tech_data.py`): the scores come from `history.json` in the Dropbox `ic` folder, which the pptx

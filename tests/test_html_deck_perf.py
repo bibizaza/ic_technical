@@ -575,3 +575,16 @@ def test_kairos_panels_checked_and_cash_check_day():
     assert "openK(k)" in PANEL_CHECK_JS and "runs out of its cell" in PANEL_CHECK_JS
     assert ".dt .kx table{table-layout:auto}" in t and 'table class="per"' in t
     assert "cash_day" not in t and t.count("on the first trading day of ${KA.check_month}") == 2
+
+
+def test_kairos_chart_click_opens_technical_analysis():
+    """A click on the S&P 500 chart opens the pop-up of the first pilot: 50/100/200-day lines, and one lower
+    panel (Invested, RSI 14, MACD 12/26/9), each with a plain-English read. The pop-up is also fit-checked."""
+    from html_deck.build import HERE, PANEL_CHECK_JS
+    t = (HERE / "template.html").read_text()
+    assert 'onclick="openK(\'chart\')" title="Click to add technical analysis"' in t
+    assert "if(kind==='chart')return openKT();" in t
+    assert "const KTS={ma50:false,ma100:false,ma200:true,lower:'inv'}" in t
+    for k in ('data-l="inv"', 'data-l="rsi"', 'data-l="macd"', "'#287451'", "'#4f7bb5'", "'#97752c'"):
+        assert k in t
+    assert "'chart']" in PANEL_CHECK_JS

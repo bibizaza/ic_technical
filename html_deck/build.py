@@ -192,7 +192,7 @@ NAME_CHECK_JS = """() => {
 PANEL_CHECK_JS = """() => {
   if (typeof openK !== 'function' || !document.querySelector('#tx_kairos')) return [];
   const bad = [], rg = document.createRange();
-  for (const k of ['trade', 'perf', 'dmas', 'rev', 'vol']) {
+  for (const k of ['trade', 'perf', 'dmas', 'rev', 'vol', 'chart']) {
     openK(k);
     const box = document.querySelector('#dbody');
     box.querySelectorAll('td, th').forEach(el => { rg.selectNodeContents(el); const cs = getComputedStyle(el);
