@@ -641,3 +641,27 @@ def test_kairos_backtest_view_and_build_fails_on_script_errors():
         assert k in t
     src = inspect.getsource(check_names)
     assert '"pageerror"' in src and "the page shows no slide" in src
+
+
+def test_kairos_track_record_this_year_is_the_backtest_this_year(tmp_path, monkeypatch):
+    """Track record "this year" = the Backtest view's "This year" period (same series, same end day).
+    Without a backtest, the KAIROS file's perf stays (see test_kairos_cut_at_the_deck_date)."""
+    import json
+    import html_deck.kairos_data as K
+    d = _kairos_dir(tmp_path)
+    j = json.loads((d / "kairos_us.json").read_text())
+    j["periods"] = [{"window": "Full", "core_total": 12.577, "core_sharpe": .704, "core_dd": -.2005,
+                     "bh_total": 8.438, "bh_sharpe": .413, "bh_dd": -.5525}]
+    j["asof"] = "2026-12-02"
+    (d / "kairos_us.json").write_text(json.dumps(j))
+    b = _bt()
+    b["periods"].append({"key": "This year", "label": "This year 2026", "start": "2026-01-02", "end": "2026-12-01",
+                         "core_total": .0683, "core_cagr": None, "core_sharpe": .33, "core_dd": -.0947,
+                         "bh_total": .0926, "bh_cagr": None, "bh_sharpe": .47, "bh_dd": -.115})
+    monkeypatch.setattr(K, "_backtest_code", lambda code_dir, end, day: b)
+    k = K.kairos(d, "2026-12-01", code_dir=tmp_path)
+    q = next(q for q in k["backtest"]["periods"] if q["key"] == "This year")
+    P = k["perf"]
+    assert (P["since"], P["asof"], P["file"]) == (q["start"], q["end"], "backtest") and P["asof"] == k["asof"]
+    assert (P["ytd_model"], P["ytd_spx"], P["dd_model"], P["dd_spx"]) == (q["core_total"], q["bh_total"], q["core_dd"], q["bh_dd"])
+    assert K.kairos(d, "2026-12-01", code_dir=None)["perf"]["asof"] == "2026-11-30"   # fallback: the KAIROS file

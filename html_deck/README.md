@@ -104,8 +104,9 @@ KAIROS (`kairos_data.py`) reads the files of the KAIROS daily job in the Dropbox
 on the deck date: the series and trades are cut there, and the day's figures come from that date's row
 of `signals_history.csv`. The trade levels use the formula copied from `research/us_gauge/kairos_email.py`
 (branch of the us-gauge work): from a held weight w, cut to w - 10 points above a volatility of
-15% / (w - 7.5 points), raise to w + 10 points below 15% / (w + 7.5 points). The track record is not in the
-csv: it comes from the newest `kairos_us.json` (main or `test/`) dated on or before the deck date, and the
+15% / (w - 7.5 points), raise to w + 10 points below 15% / (w + 7.5 points). The track record "this year" is
+the backtest's "This year" period cut at the deck date (the same numbers as the Backtest view); without a
+backtest it comes from the newest `kairos_us.json` (main or `test/`) dated on or before the deck date, and the
 slide names that date. The input histories (DMAS, revisions z, volatility) are not in kairos_us.json
 today. The tiles' panels get them since Jan 2025 from the KAIROS code itself (`kairos_inputs.py`, run in a
 separate process in the us-gauge worktree, or `KAIROS_CODE_DIR`): its own functions on its stored inputs,

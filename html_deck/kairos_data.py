@@ -10,8 +10,8 @@ Inputs, in the Dropbox kairos/daily folder:
 The deck shows KAIROS as of the deck date:
 - the series and the trades are cut at the deck date;
 - the day's figures come from the signals_history.csv row of that date;
-- the track record ("this year" return and worst fall) is not in the csv: it comes from the newest
-  kairos_us.json whose date is on or before the deck date, and the slide names that date.
+- the track record ("this year" return and worst fall) comes from the backtest cut at the deck date
+  (kairos_backtest.py); without a backtest, from the newest kairos_us.json dated on or before the deck date.
 """
 from __future__ import annotations
 
@@ -167,7 +167,8 @@ def kairos(folder: Path, asof: str, code_dir: Optional[Path] = KAIROS_CODE) -> d
     new = trades[-1] if trades and trades[-1]["signal"] == day else None
     after = new["to"] if new else held                    # the weight held after the day's trade
     cv = _f(r.get("canary"))
-    return {
+    bt = backtest(j, day, code_dir)
+    out = {
         "asof": day, "json_asof": j.get("asof"),
         "dates": [j["dates"][k] for k in keep], "px": [j["px"][k] for k in keep],
         "w": [j["w"][k] for k in keep], "ma200": [j["ma200"][k] for k in keep] if "ma200" in j else None,
@@ -177,12 +178,26 @@ def kairos(folder: Path, asof: str, code_dir: Optional[Path] = KAIROS_CODE) -> d
                 "sigma21": _f(r["sigma21"]), "dmas": _f(r["dmas"]), "rev_z": _f(r["rev_z"]),
                 "canary": cv, "light": None if cv is None else "Green" if cv == 1 else "Amber" if cv == .5 else "Red"},
         "levels": trade_levels(after),
-        "perf": _perf(folder, day),
+        "perf": None,                                     # set below: backtest this year, else the KAIROS file
         "inputs": _inputs(j, folder / "signals_history.csv", r, code_dir),
-        "backtest": backtest(j, day, code_dir),
+        "backtest": bt,
         "check_month": check_month(day),
         # early buy-back inputs exist only for the newest KAIROS run: shown with that run's date
         "latest": {"asof": j.get("asof"), **{k: j.get("now", {}).get(k) for k in ("vix", "fall_1y", "breadth_ratio")}},
         "periods": [{k: (None if isinstance(v, float) and v != v else v) for k, v in q.items()}   # NaN -> None
                     for q in j.get("periods", [])], "full_label": j.get("full_label"),
     }
+    out["perf"] = perf_from_backtest(bt) or _perf(folder, day)
+    return out
+
+
+def perf_from_backtest(bt: dict) -> Optional[dict]:
+    """Track record "this year" from the backtest cut at the deck date (its "This year" period), so the
+    Track record panel and the Backtest view show the same numbers to the same day. Same definitions as
+    the KAIROS file's perf (core_slide_data.main: cumulative return and worst fall since the first day of
+    the year). None when there is no backtest: the KAIROS file's perf is used instead."""
+    q = next((q for q in bt.get("periods", []) if q.get("key") == "This year"), None) if bt.get("dates") else None
+    if q is None:
+        return None
+    return {"since": q["start"], "asof": q["end"], "ytd_model": q["core_total"], "ytd_spx": q["bh_total"],
+            "dd_model": q["core_dd"], "dd_spx": q["bh_dd"], "file": "backtest"}

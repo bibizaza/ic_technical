@@ -581,7 +581,7 @@ function kPerfHTML(){const P=KA.perf,T=(KA.trades||[]).slice(-3),pp=x=>x==null?'
  const lt=`<div><h6 style="margin-top:0">Last trades</h6>${T.map(t=>`<div>${wd(t.trade)} ${t.trade.slice(0,4)}: ${pc(t.frm)} → <em>${pc(t.to)}</em></div>`).join('')}</div>`;
  const per=(KA.periods||[]).length?`<h6>Backtest periods (KAIROS file of ${fmtD(KA.json_asof)})</h6><table class="per"><tr><th>Period</th><th>KAIROS total</th><th>Sharpe</th><th>Worst fall</th><th>S&amp;P 500 total</th><th>Sharpe</th><th>Worst fall</th></tr>`+
   KA.periods.map(q=>`<tr><td>${q.window}</td><td>${pp(q.core_total)}</td><td>${sh(q.core_sharpe)}</td><td>${pp(q.core_dd)}</td><td>${pp(q.bh_total)}</td><td>${sh(q.bh_sharpe)}</td><td>${pp(q.bh_dd)}</td></tr>`).join('')+'</table>':'';
- return `<div class="two">${yr}${lt}</div>${per}<p class="nt">KAIROS = S&amp;P 500 with dividends and an ETF on T-Bills, 10 bp per trade. Track record: last KAIROS file on or before ${fmtD(KA.asof)}.</p>`}
+ return `<div class="two">${yr}${lt}</div>${per}<p class="nt">KAIROS = S&amp;P 500 with dividends and an ETF on T-Bills, 10 bp per trade. ${P&&P.file==='backtest'?`This year: backtest to ${fmtD(P.asof)}.`:`Track record: last KAIROS file on or before ${fmtD(KA.asof)}.`}</p>`}
 /* the three inputs: rule and history (panel on a tile click) */
 const KIN={dmas:{t:'Trend (DMAS)',f:'dmas',lines:[[45,'45: key on'],[30,'30: cash any day if earnings < 0']],y:[0,100],fmt:v=>String(Math.round(v)),
   rule:'Trend key: ON at 45 or more. We go to cash when trend is under 45 and earnings are under 0 (checked on the first trading day of a month), or any day when trend is under 30 and earnings are under 0.'},
