@@ -207,6 +207,8 @@ body.pdfview .klink{display:none}
 .kta .reads{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;min-height:22px}
 .kta .rd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2)}.kta .rd b{color:var(--text)}
 .kta .rd .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.kta .ktv{flex:1;min-height:0;display:flex;flex-direction:column}.kta .kvs{margin-top:10px}.kta .kvs .tg{font-size:14px;padding:6px 16px}
+.kta .tg:disabled{opacity:.45;cursor:default}.kta .kbt{flex:none;margin-top:6px}
 .kta .kbx{position:relative;flex:1.7;min-height:200px}.kta .kbl{position:relative;flex:1;min-height:130px;margin-top:6px}
 .dt .kx table{table-layout:auto}.dt .kx td:first-child,.dt .kx th:first-child{width:auto}
 .kx table.per td:first-child{white-space:normal;min-width:11em;padding-right:1.2em}
@@ -588,9 +590,9 @@ const KIN={dmas:{t:'Trend (DMAS)',f:'dmas',lines:[[45,'45: key on'],[30,'30: cas
  vol:{t:'Volatility (21 days)',f:'sigma21',lines:[[.15,'15%: full size']],y:[0,.6],fmt:v=>vol(v),
   rule:'Size = 15% ÷ volatility, in 5-point steps, at most 100%. A trade needs a move of 10 points or more.'}};
 let kch=null;
-function openK(kind){if(kind==='chart')return openKT();let h='';
+function openK(kind){if(kind==='chart'||kind==='bt')return openKT(kind==='bt'?'bt':null);let h='';
  if(kind==='trade')h=`<div class="dt"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3>What would make us trade</h3><p class="lead">Signal of ${fmtD(KA.asof)}.</p></div><div class="kx" style="margin-top:12px">${kTradeHTML()}</div></div>`;
- else if(kind==='perf')h=`<div class="dt"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3>Track record</h3></div><div class="kx" style="margin-top:12px;overflow:auto">${kPerfHTML()}</div></div>`;
+ else if(kind==='perf')h=`<div class="dt"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3>Track record</h3></div><div class="kx" style="margin-top:12px;overflow:auto">${KBT()?`<h6 style="margin-top:0">KAIROS vs S&amp;P 500 since ${fmtD(KA.backtest.dates[0])}: growth of 100, log scale (backtest)</h6><div style="position:relative;height:240px"><canvas id="ktb2"></canvas></div><p class="nt" style="margin-bottom:.6em">${KBTNOTE}</p>`:''}${kPerfHTML()}</div></div>`;
  else{const K=KIN[kind],I=KA.inputs,n=KA.now,L=KA.levels;
   const lines=kind==='vol'?[...K.lines,...(L.cut_above?[[L.cut_above,`${vol(L.cut_above)}: cut to ${pc(L.cut_to)}`]]:[]),...(L.raise_below?[[L.raise_below,`${vol(L.raise_below)}: raise to ${pc(L.raise_to)}`]]:[])]:K.lines;
   const few=I.dates.length<20;
@@ -600,6 +602,7 @@ function openK(kind){if(kind==='chart')return openKT();let h='';
    <p class="note">${I.src==='signals_history.csv'?`Only the KAIROS file rows since ${fmtD(I.dates[0])} (signals_history.csv)${I.why?': '+I.why:''}.`:
      I.src==='kairos code'?`Daily, from the KAIROS code's own functions on its stored inputs (read only). The last point is the KAIROS signal of ${fmtD(KA.asof)}.`:'Daily, from the KAIROS file.'}</p></div>`}
  $('#dbody').innerHTML=h;document.body.classList.add('open');kkill();
+ if(kind==='perf'&&KBT())ktb=new Chart($('#ktb2'),ktBTCfg('Full',13));
  if(!KIN[kind])return;const K=KIN[kind],I=KA.inputs,L=KA.levels;
  const lines=kind==='vol'?[...K.lines,...(L.cut_above?[[L.cut_above,'cut']]:[]),...(L.raise_below?[[L.raise_below,'raise']]:[])]:K.lines;
  const hl={id:'hl',afterDraw(ch){const {ctx,chartArea:a,scales:{y}}=ch;ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#8c6d2b';ctx.fillStyle='#725923';ctx.font='12px Inter,system-ui,sans-serif';
@@ -610,10 +613,10 @@ function openK(kind){if(kind==='chart')return openKT();let h='';
    scales:{x:{grid:{display:false},ticks:{font:f,maxRotation:0,callback:(v,k)=>I.dates.length<20?fmtD(I.dates[k]):qtr(I.dates)(k)}},y:{suggestedMin:K.y[0],suggestedMax:K.y[1],grid:{color:'#eef0eb'},ticks:{font:f,callback:v=>kind==='vol'?Math.round(v*100)+'%':v}}}},plugins:[hl]})}
 /* technical analysis pop-up (click on the S&P 500 chart). Behaviour and indicator maths copied from the first
    HTML pilot (mockups/html_deck_pilot/template.html: sma, ema, rsiCalc, MACD 12/26/9, READ, lowerCfg). */
-const KTS={ma50:false,ma100:false,ma200:true,lower:'inv'},KAMB='#b7832f';
+const KTS={ma50:false,ma100:false,ma200:true,lower:'inv',view:'ta',per:'Full'},KAMB='#b7832f';
 const KTL={ma50:['50-day','#287451','short-term'],ma100:['100-day','#4f7bb5','medium-term'],ma200:['200-day','#97752c','long-term']};
-let ktp=null,ktl=null,KTI=null;
-function kkill(){[kch,ktp,ktl].forEach(c=>c&&c.destroy());kch=ktp=ktl=null}
+let ktp=null,ktl=null,ktb=null,KTI=null;
+function kkill(){[kch,ktp,ktl,ktb].forEach(c=>c&&c.destroy());kch=ktp=ktl=ktb=null}
 const ksma=(p,n)=>p.map((_,k)=>k<n-1?null:p.slice(k-n+1,k+1).reduce((a,b)=>a+b,0)/n);
 const kema=(p,n)=>{const a=2/(n+1),o=[];p.forEach((v,k)=>o.push(k?a*v+(1-a)*o[k-1]:v));return o};
 function krsi(p,n=14){const o=Array(p.length).fill(null);let g=0,l=0;
@@ -654,13 +657,47 @@ function ktDraw(){document.querySelectorAll('#dbody .tg[data-k]').forEach(b=>b.c
  document.querySelectorAll('#dbody .tg[data-l]').forEach(b=>b.classList.toggle('on',KTS.lower===b.dataset.l));
  ktp.data.datasets.forEach(x=>{if(x.key)x.hidden=!KTS[x.key]});ktp.update('none');
  $('#ktr').innerHTML=[...Object.keys(KTL).filter(k=>KTS[k]),KTS.lower].map(k=>{const [c,t]=ktRead(k);return `<div class="rd"><span class="dot" style="background:${c}"></span><span>${t}</span></div>`}).join('')}
-function openKT(){const d=KA.dates,I=ktInd(),tr={};(KA.trades||[]).forEach(t=>tr[t.trade]=t);
- $('#dbody').innerHTML=`<div class="dt kta"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3>S&amp;P 500: technical analysis</h3><p class="lead">Data to ${fmtD(KA.asof)}.</p></div>
-  <div class="tools"><span class="lab">Lines</span>${Object.entries(KTL).map(([k,[l,c]])=>`<button class="tg" data-k="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}
+/* backtest: KAIROS vs S&P 500 (with dividends), daily since Feb 1999, built by the KAIROS code (kairos_backtest.py),
+   proof-checked against kairos_us.json at build time. The fall windows are the KAIROS stress windows
+   (research/us_gauge/combo_f.py and stress_periods.py WINDOWS). */
+const KBT=()=>!!(KA.backtest&&KA.backtest.dates);
+const KBTNOTE='Backtest. Signals at the close, trade the next day. 10 bp per trade. S&amp;P 500 with dividends; cash = T-bills, then BIL ETF from 2007. ETF fee and taxes not deducted. Past results do not predict future results.';
+const KFALL=[['2000–02','2000-03-24','2002-10-09'],['2008','2007-10-09','2009-03-09'],['2020','2020-02-20','2020-03-23'],['2022','2022-01-04','2022-10-12']];
+function ktBTCfg(key,fs){const B=KA.backtest,P=B.periods.find(q=>q.key===key),i0=B.dates.indexOf(P.start),i1=B.dates.indexOf(P.end);
+ const rb=a=>{const b=i0>0?a[i0-1]:100;return a.slice(i0,i1+1).map(v=>v/b*100)},d=B.dates.slice(i0,i1+1),c=rb(B.core),s=rb(B.bh);
+ const yrs=d.length/252,log=yrs>=1.5,step=yrs>15?4:yrs>7?2:1,f={size:fs},nf=v=>v.toLocaleString('en-US',{maximumFractionDigits:v<1000?1:0});
+ const xt=(v,k)=>!log?qtr(d)(k):(k>0&&d[k].slice(0,4)!==d[k-1].slice(0,4)&&+d[k].slice(0,4)%step===0?d[k].slice(0,4):null);
+ const falls={id:'kfall',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;ctx.save();ctx.font=`${fs-1}px Inter,system-ui,sans-serif`;
+  KFALL.forEach(([lab,s0,s1])=>{const k0=d.findIndex(x_=>x_>=s0);let k1=-1;for(let k=d.length-1;k>=0;k--)if(d[k]<=s1){k1=k;break}
+   if(k0<0||k1<k0)return;const x0=x.getPixelForValue(k0),x1=x.getPixelForValue(k1);
+   ctx.fillStyle='rgba(167,73,80,.08)';ctx.fillRect(x0,a.top,Math.max(x1-x0,2),a.bottom-a.top);ctx.fillStyle='#8f4a50';ctx.fillText(lab,x0+3,a.top+fs)});ctx.restore()}};
+ return {type:'line',data:{labels:d,datasets:[
+   {label:`KAIROS: 100 → ${nf(c[c.length-1])}`,data:c,borderColor:'#97752c',borderWidth:2.2,pointRadius:0},
+   {label:`S&P 500: 100 → ${nf(s[s.length-1])}`,data:s,borderColor:'#303934',borderWidth:1.4,pointRadius:0}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:16,boxHeight:2,font:{size:fs}}},
+    tooltip:{...TT,callbacks:{title:it=>fmtD(d[it[0].dataIndex]),label:x=>` ${x.dataset.label.split(':')[0]}: ${nf(x.raw)}`}}},
+   scales:{x:{grid:{display:false},ticks:{font:f,autoSkip:false,maxRotation:0,callback:xt}},
+    y:log?{type:'logarithmic',grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,autoSkip:false,callback:v=>{const m=v/Math.pow(10,Math.floor(Math.log10(v)+1e-9));return [1,2,5].some(q=>Math.abs(m-q)<1e-6)?v.toLocaleString('en-US'):null}}}
+     :{grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,maxTicksLimit:6}}}},plugins:[falls]}}
+function ktBTTable(key){const P=KA.backtest.periods.find(q=>q.key===key),pp=x=>x==null?'–':sgn(x*100)+'%',sh=x=>x==null?'–':sgn(x,2);
+ return `<table><tr><th>${P.label} · ${fmtD(P.start)} to ${fmtD(P.end)}</th><th>Total return</th><th>Return a year</th><th>Sharpe</th><th>Worst fall</th></tr>`+
+  [['KAIROS','core'],['S&amp;P 500','bh']].map(([n,k])=>`<tr><td>${n}</td><td class="${P[k+'_total']>=0?'up':'dn'}"><em>${pp(P[k+'_total'])}</em></td><td>${pp(P[k+'_cagr'])}</td><td>${sh(P[k+'_sharpe'])}</td><td class="dn">${pp(P[k+'_dd'])}</td></tr>`).join('')+'</table>'}
+function openKT(view){if(view)KTS.view=view;if(!KBT())KTS.view='ta';
+ $('#dbody').innerHTML=`<div class="dt kta"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3 id="ktt"></h3><p class="lead" id="ktlead"></p></div>
+  <div class="tools kvs"><button class="tg" data-v="ta">Technical analysis</button><button class="tg" data-v="bt"${KBT()?'':` disabled title="No backtest: ${(KA.backtest||{}).why||'no data'}"`}>Backtest</button></div>
+  <div class="ktv" id="ktv"></div></div>`;
+ document.body.classList.add('open');
+ document.querySelectorAll('#dbody .tg[data-v]').forEach(b=>b.onclick=()=>{if(KTS.view===b.dataset.v)return;KTS.view=b.dataset.v;ktView()});
+ ktView()}
+function ktView(){kkill();document.querySelectorAll('#dbody .tg[data-v]').forEach(b=>b.classList.toggle('on',KTS.view===b.dataset.v));
+ if(KTS.view==='bt')return ktBTView();
+ const d=KA.dates,I=ktInd(),tr={};(KA.trades||[]).forEach(t=>tr[t.trade]=t);
+ $('#ktt').innerHTML='S&amp;P 500: technical analysis';$('#ktlead').textContent=`Data to ${fmtD(KA.asof)}.`;
+ $('#ktv').innerHTML=`<div class="tools"><span class="lab">Lines</span>${Object.entries(KTL).map(([k,[l,c]])=>`<button class="tg" data-k="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}
    <span class="sep"></span><span class="lab">Lower panel</span><button class="tg" data-l="inv">Invested</button><button class="tg" data-l="rsi">RSI 14</button><button class="tg" data-l="macd">MACD 12/26/9</button></div>
   <div class="reads" id="ktr"></div><div class="kbx"><canvas id="ktp"></canvas></div><div class="kbl"><canvas id="ktl"></canvas></div>
-  <p class="note">Daily closes since ${fmtD(d[0])}. 50- and 100-day: simple averages of these closes; 200-day: from the KAIROS file. RSI 14 days; MACD 12, 26, 9. Click a button to show or hide a line.</p></div>`;
- document.body.classList.add('open');kkill();
+  <p class="note">Daily closes since ${fmtD(d[0])}. 50- and 100-day: simple averages of these closes; 200-day: from the KAIROS file. RSI 14 days; MACD 12, 26, 9. Click a button to show or hide a line.</p>`;
  const o=ktOpt(d,{ticks:{font:{size:13},maxTicksLimit:6,callback:v=>v.toLocaleString('en-US')}});
  o.plugins.tooltip.callbacks.label=x=>` ${x.dataset.label}: ${x.raw==null?'–':x.raw.toLocaleString('en-US',{maximumFractionDigits:0})}`;
  o.plugins.tooltip.callbacks.afterBody=it=>{const k=it[0].dataIndex,t=tr[d[k]];return [`Share invested: ${pc(KA.w[k])}`].concat(t?[`${wd(t.trade)}: ${pc(t.frm)} → ${pc(t.to)}`]:[])};
@@ -670,6 +707,16 @@ function openKT(){const d=KA.dates,I=ktInd(),tr={};(KA.trades||[]).forEach(t=>tr
  document.querySelectorAll('#dbody .tg[data-k]').forEach(b=>b.onclick=()=>{KTS[b.dataset.k]=!KTS[b.dataset.k];ktDraw()});
  document.querySelectorAll('#dbody .tg[data-l]').forEach(b=>b.onclick=()=>{if(KTS.lower===b.dataset.l)return;KTS.lower=b.dataset.l;ktLower();ktDraw()});
  ktDraw()}
+function ktBTView(){const B=KA.backtest;
+ $('#ktt').innerHTML='KAIROS vs S&amp;P 500: backtest';
+ $('#ktv').innerHTML=`<div class="tools"><span class="lab">Period</span>${B.periods.map(q=>`<button class="tg" data-p="${q.key}">${q.label}</button>`).join('')}</div>
+  <div class="kbx"><canvas id="ktb"></canvas></div><div class="kx kbt" id="ktbt"></div><p class="note">${KBTNOTE}</p>`;
+ document.querySelectorAll('#dbody .tg[data-p]').forEach(b=>b.onclick=()=>{if(KTS.per===b.dataset.p)return;KTS.per=b.dataset.p;ktBTDraw()});
+ ktBTDraw()}
+function ktBTDraw(){if(ktb){ktb.destroy();ktb=null}const P=KA.backtest.periods.find(q=>q.key===KTS.per);
+ document.querySelectorAll('#dbody .tg[data-p]').forEach(b=>b.classList.toggle('on',KTS.per===b.dataset.p));
+ $('#ktlead').textContent=`Growth of 100${(KA.backtest.dates.indexOf(P.end)-KA.backtest.dates.indexOf(P.start))/252>=1.5?', log scale':''}. Data to ${fmtD(P.end)}.`;
+ ktb=new Chart($('#ktb'),ktBTCfg(KTS.per,13));$('#ktbt').innerHTML=ktBTTable(KTS.per)}
 function kairosSlide(){const n=KA.now,a=n.held,M=kmove(),tIn=n.dmas>=45,eIn=n.rev_z>=0,sig=n.sigma21;
  const head=`S&amp;P 500: ${M.verb==='HOLD'?'hold':'now'} ${pc(a)} invested`;
  const keys=!tIn&&eIn?'Trend weak, but analysts still raise earnings: we stay invested. ':tIn&&eIn?'Trend and earnings both positive: we stay invested. ':tIn?'Trend positive: we stay invested. ':'Trend and earnings both negative: we are in cash. ';

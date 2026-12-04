@@ -583,8 +583,61 @@ def test_kairos_chart_click_opens_technical_analysis():
     from html_deck.build import HERE, PANEL_CHECK_JS
     t = (HERE / "template.html").read_text()
     assert 'onclick="openK(\'chart\')" title="Click to add technical analysis"' in t
-    assert "if(kind==='chart')return openKT();" in t
-    assert "const KTS={ma50:false,ma100:false,ma200:true,lower:'inv'}" in t
+    assert "if(kind==='chart'||kind==='bt')return openKT(kind==='bt'?'bt':null);" in t
+    assert "const KTS={ma50:false,ma100:false,ma200:true,lower:'inv',view:'ta',per:'Full'}" in t
     for k in ('data-l="inv"', 'data-l="rsi"', 'data-l="macd"', "'#287451'", "'#4f7bb5'", "'#97752c'"):
         assert k in t
-    assert "'chart']" in PANEL_CHECK_JS
+    assert "'chart', 'bt']" in PANEL_CHECK_JS
+
+
+def _bt(proof_shift=0.0, end="2026-12-02"):
+    proof = {"end": end, "core_total": 12.577 + proof_shift, "core_sharpe": .704, "core_dd": -.2005,
+             "bh_total": 8.438, "bh_sharpe": .413, "bh_dd": -.5525}
+    per = [{"key": "Full", "label": "Full 1999–2026", "start": "1999-02-01", "end": "2026-12-01", "core_total": 12.57,
+            "core_cagr": .098, "core_sharpe": .70, "core_dd": -.2, "bh_total": 8.43, "bh_cagr": .084, "bh_sharpe": float("nan"), "bh_dd": -.55}]
+    return {"proof": proof, "dates": ["1999-02-01", "2026-12-01"], "core": [101.0, 1357.0], "bh": [100.5, 943.0], "periods": per}
+
+
+def test_kairos_backtest_kept_only_if_it_proves_against_the_kairos_file(tmp_path, monkeypatch):
+    """Backtest chart: the KAIROS code's own series, kept only if total, Sharpe and worst fall of the full
+    window equal kairos_us.json periods[0] within 0.001 for the same end date."""
+    import html_deck.kairos_data as K
+    j = {"asof": "2026-12-02", "periods": [{"window": "Full", "core_total": 12.577, "core_sharpe": .704, "core_dd": -.2005,
+                                             "bh_total": 8.438, "bh_sharpe": .413, "bh_dd": -.5525}]}
+    monkeypatch.setattr(K, "_backtest_code", lambda code_dir, end, day: _bt())
+    b = K.backtest(j, "2026-12-01", tmp_path)
+    assert b["dates"][-1] == "2026-12-01" and b["proof"]["file"]["core_total"] == 12.577
+    assert b["periods"][0]["bh_sharpe"] is None                          # NaN -> None
+    monkeypatch.setattr(K, "_backtest_code", lambda code_dir, end, day: _bt(proof_shift=.002))
+    assert "core_total" in K.backtest(j, "2026-12-01", tmp_path)["why"]
+    monkeypatch.setattr(K, "_backtest_code", lambda code_dir, end, day: _bt(end="2026-12-01"))
+    assert "ends 2026-12-01" in K.backtest(j, "2026-12-01", tmp_path)["why"]
+    assert K.backtest(j, "2026-12-01", None)["why"] == "no KAIROS code folder"
+
+
+def test_kairos_backtest_proof_with_the_real_kairos_code():
+    """Real run (read only) of the KAIROS code: same numbers as the kairos_us.json of the same end date."""
+    import json
+    import os
+    from pathlib import Path
+    from html_deck.build import DEFAULT_DROPBOX
+    import html_deck.kairos_data as K
+    f = Path(os.environ.get("KAIROS_DIR", Path(DEFAULT_DROPBOX).parent / "kairos/daily")) / "kairos_us.json"
+    if not K.KAIROS_CODE.exists() or not f.exists():
+        pytest.skip("no KAIROS code folder or no kairos_us.json")
+    j = json.loads(f.read_text())
+    got, ref = K._backtest_code(K.KAIROS_CODE, j["asof"], j["asof"])["proof"], j["periods"][0]
+    assert got["end"] == j["asof"]
+    for k in ("core_total", "core_sharpe", "core_dd", "bh_total", "bh_sharpe", "bh_dd"):
+        assert abs(got[k] - ref[k]) < .001, k
+
+
+def test_kairos_backtest_view_and_build_fails_on_script_errors():
+    from html_deck.build import HERE, check_names
+    import inspect
+    t = (HERE / "template.html").read_text()
+    for k in ('data-v="ta"', 'data-v="bt"', "function ktBTCfg", "type:'logarithmic'", "Past results do not predict future results",
+              "ktBTCfg('Full',13)", "['2008','2007-10-09','2009-03-09']"):
+        assert k in t
+    src = inspect.getsource(check_names)
+    assert '"pageerror"' in src and "the page shows no slide" in src

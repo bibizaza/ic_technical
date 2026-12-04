@@ -4,7 +4,7 @@ Read only. Nothing here runs or changes the KAIROS job or its rules (locked, spe
 Inputs, in the Dropbox kairos/daily folder:
   kairos_us.json       series since 2025-01-02 (price, weight held, target), trades, track record
   signals_history.csv  one row per day: held, target, sigma21, dmas, rev_z, canary, trade
-  (and the input history from the KAIROS code itself, see kairos_inputs.py)
+  (and the input history and the backtest from the KAIROS code itself: kairos_inputs.py, kairos_backtest.py)
   test/kairos_us.json  an earlier run (used only for the track record, see below)
 
 The deck shows KAIROS as of the deck date:
@@ -68,14 +68,51 @@ def _perf(folder: Path, asof: str) -> Optional[dict]:
 KAIROS_CODE = Path(os.environ.get("KAIROS_CODE_DIR", "/Users/larazanella/Desktop/GitHub/Projects/ic_technical-us-gauge"))
 
 
-def _from_code(code_dir: Path, day: str, start: str) -> dict:
-    """Input history computed by the KAIROS code's own functions, in a separate process (read only)."""
+def _run_code(code_dir: Path, script: str, *args: str) -> dict:
+    """Run one of the deck's read-only scripts in the KAIROS code folder, in a separate process."""
     env = {**os.environ, "PYTHONPATH": str(code_dir), "PYTHONDONTWRITEBYTECODE": "1"}
-    r = subprocess.run([sys.executable, str(Path(__file__).with_name("kairos_inputs.py")), day, start],
-                       cwd=code_dir, env=env, capture_output=True, text=True, timeout=600)
+    r = subprocess.run([sys.executable, str(Path(__file__).with_name(script)), *args],
+                       cwd=code_dir, env=env, capture_output=True, text=True, timeout=900)
     if r.returncode:
         raise RuntimeError((r.stderr.strip().splitlines() or ["no message"])[-1])
     return json.loads(r.stdout)
+
+
+def _from_code(code_dir: Path, day: str, start: str) -> dict:
+    """Input history computed by the KAIROS code's own functions (kairos_inputs.py)."""
+    return _run_code(code_dir, "kairos_inputs.py", day, start)
+
+
+def _backtest_code(code_dir: Path, end: str, day: str) -> dict:
+    """Backtest series built by the KAIROS code's own main() (kairos_backtest.py)."""
+    return _run_code(code_dir, "kairos_backtest.py", end, day)
+
+
+PROOF_TOL = .001
+
+
+def backtest(j: dict, day: str, code_dir: Optional[Path]) -> dict:
+    """KAIROS vs S&P 500 since Feb 1999, cut at the deck date. Proof first: with the same end date as
+    kairos_us.json, the full-window total return, Sharpe and worst fall of both series must equal the
+    file's periods[0] within PROOF_TOL. Otherwise no chart: {"why": ...}."""
+    if code_dir is None or not Path(code_dir).exists():
+        return {"why": "no KAIROS code folder"}
+    if not j.get("periods") or not j.get("asof"):
+        return {"why": "kairos_us.json has no backtest periods"}
+    try:
+        b = _backtest_code(Path(code_dir), j["asof"], day)
+    except Exception as e:  # noqa: BLE001 - shown as a note, the slide still builds
+        return {"why": f"the KAIROS code failed: {type(e).__name__}: {e}"}
+    ref, got = j["periods"][0], b["proof"]
+    off = [k for k in ("core_total", "core_sharpe", "core_dd", "bh_total", "bh_sharpe", "bh_dd")
+           if ref.get(k) is None or abs(got[k] - ref[k]) > PROOF_TOL]
+    if got["end"] != j["asof"] or off:
+        return {"why": f"proof failed against kairos_us.json of {j['asof']}: " + (", ".join(off) or f"ends {got['end']}")}
+    if not b["dates"] or b["dates"][-1] != day:
+        return {"why": f"the backtest ends on {b['dates'][-1] if b['dates'] else '-'}, not {day}"}
+    clean = lambda q: {k: (None if isinstance(v, float) and v != v else v) for k, v in q.items()}
+    return {"dates": b["dates"], "core": b["core"], "bh": b["bh"], "periods": [clean(q) for q in b["periods"]],
+            "proof": {**got, "file": {k: ref[k] for k in got if k in ref}}}
 
 
 def _same(h: dict, row: dict) -> bool:
@@ -142,6 +179,7 @@ def kairos(folder: Path, asof: str, code_dir: Optional[Path] = KAIROS_CODE) -> d
         "levels": trade_levels(after),
         "perf": _perf(folder, day),
         "inputs": _inputs(j, folder / "signals_history.csv", r, code_dir),
+        "backtest": backtest(j, day, code_dir),
         "check_month": check_month(day),
         # early buy-back inputs exist only for the newest KAIROS run: shown with that run's date
         "latest": {"asof": j.get("asof"), **{k: j.get("now", {}).get(k) for k in ("vix", "fall_1y", "breadth_ratio")}},

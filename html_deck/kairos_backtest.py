@@ -1,0 +1,82 @@
+"""KAIROS backtest (KAIROS vs S&P 500 with dividends, daily since 1999-02-01), from the KAIROS code itself.
+
+Run by kairos_data.py in a separate process, with the KAIROS code folder (the us-gauge worktree) as the
+working folder and on PYTHONPATH:   python kairos_backtest.py <end date> <deck date>
+Prints one JSON object on stdout.
+
+Read only, nothing copied from the KAIROS logic. It does not run the KAIROS job (no email, no history row):
+- the data is the daily run's data: stored history plus the new days of the HTEI master file, joined in
+  memory by daily.load_tails(daily.read_master()); every series is cut at <end date>;
+- core_slide_data.main(json_path=<temp file>, research=False) builds the backtest. Its stats() is wrapped
+  to record each series it gets. The last per-period loop of main() calls stats() twice per window, CORE
+  then S&P 500, full window first: those two series are the backtest. The temp file is deleted.
+Proof: stats() of the recorded full series must give main()'s own periods[0] (total, Sharpe, worst fall).
+The deck checks them against kairos_us.json of the same end date (kairos_data.backtest).
+The series are then cut at <deck date>; returns are causal, so the cut equals a run on that date.
+Period figures use the KAIROS stats() and main()'s "return a year" expression.
+"""
+import contextlib
+import json
+import os
+import sys
+import tempfile
+
+import pandas as pd
+
+
+def main(end: str, deck: str) -> dict:
+    with contextlib.redirect_stdout(sys.stderr):          # keep stdout for the JSON only
+        from research.us_gauge import core_slide_data as C
+        from research.us_gauge import daily
+        from research.us_gauge import data as DATA
+
+        _, problems = daily.load_tails(daily.read_master())
+        e = pd.Timestamp(end)
+        raw = DATA.load
+        cut = lambda name, refresh=False: raw(name, refresh=refresh).loc[:e]
+        DATA.load = cut                                     # load_inputs() reads data.load
+        C.load = cut                                        # core_slide_data's own import (AGG, EEM)
+        calls, stats = [], C.stats
+
+        def rec(r, cash):
+            calls.append((r, cash))
+            return stats(r, cash)
+        C.stats = rec
+        fd, tmp = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            out = C.main(json_path=tmp, research=False)
+        finally:
+            os.unlink(tmp)
+        n = len(out["periods"])
+        (core, cash), (bh, _) = calls[-2 * n], calls[-2 * n + 1]
+        t_c, s_c, d_c = stats(core, cash)
+        t_b, s_b, d_b = stats(bh, cash)
+        own = out["periods"][0]
+        assert abs(t_c - own["core_total"]) < 1e-12 and abs(t_b - own["bh_total"]) < 1e-12, "not the full-window series"
+
+        d = pd.Timestamp(deck)
+        core, bh, cash = core.loc[:d], bh.loc[:d], cash.loc[:d]
+        yr = core.index[core.index.year == core.index[-1].year][0]
+        wins = [("Full", f"Full {core.index[0]:%Y}–{core.index[-1]:%Y}", None, None),
+                ("First half", "First half 1999–2012", None, "2012-12-31"),
+                ("Second half", f"Second half 2013–{core.index[-1]:%Y}", "2013-01-01", None),
+                ("This year", f"This year {core.index[-1]:%Y}", yr, None)]
+        per = []
+        for key, label, a, b in wins:
+            row = {"key": key, "label": label, "start": str(core.loc[a:b].index[0].date()), "end": str(core.loc[a:b].index[-1].date())}
+            for nm, x in (("core", core), ("bh", bh)):
+                t_, s_, d_ = stats(x.loc[a:b], cash)
+                nd = len(x.loc[a:b])
+                row.update({f"{nm}_total": t_, f"{nm}_cagr": (1 + t_) ** (252 / nd) - 1 if nd > 250 else None,   # as in main()
+                            f"{nm}_sharpe": None if pd.isna(s_) else s_, f"{nm}_dd": d_})
+            per.append(row)
+    lvl = lambda x: [round(float(v), 4) for v in (1 + x).cumprod() * 100]
+    return {"asof": out["asof"], "problems": problems,
+            "proof": {"end": str(calls[-2 * n][0].index[-1].date()), "core_total": t_c, "core_sharpe": s_c, "core_dd": d_c,
+                      "bh_total": t_b, "bh_sharpe": s_b, "bh_dd": d_b},
+            "dates": [str(x.date()) for x in core.index], "core": lvl(core), "bh": lvl(bh), "periods": per}
+
+
+if __name__ == "__main__":
+    print(json.dumps(main(sys.argv[1], sys.argv[2])))

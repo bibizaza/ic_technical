@@ -192,7 +192,7 @@ NAME_CHECK_JS = """() => {
 PANEL_CHECK_JS = """() => {
   if (typeof openK !== 'function' || !document.querySelector('#tx_kairos')) return [];
   const bad = [], rg = document.createRange();
-  for (const k of ['trade', 'perf', 'dmas', 'rev', 'vol', 'chart']) {
+  for (const k of ['trade', 'perf', 'dmas', 'rev', 'vol', 'chart', 'bt']) {
     openK(k);
     const box = document.querySelector('#dbody');
     box.querySelectorAll('td, th').forEach(el => { rg.selectNodeContents(el); const cs = getComputedStyle(el);
@@ -209,12 +209,15 @@ def check_names(html_path: Path, sizes=((1280, 720), (1440, 900)), extra_css: st
     """Names that do not fit their column, at each size and in the PDF view. Empty = all fine."""
     from playwright.sync_api import sync_playwright
 
-    bad = []
+    bad, errs = [], []
     with sync_playwright() as p:
         b = p.chromium.launch()
         for w, h in sizes:
             pg = b.new_page(viewport={"width": w, "height": h})
+            pg.on("pageerror", lambda e: errs.append(f"script error: {e}"))
             pg.goto(html_path.resolve().as_uri())
+            if not pg.evaluate("document.querySelectorAll('.slide').length"):
+                errs.append("the page shows no slide")
             if extra_css:
                 pg.add_style_tag(content=extra_css)
                 pg.evaluate("document.fonts.ready.then(()=>window.fitNames&&window.fitNames())")
@@ -235,7 +238,7 @@ def check_names(html_path: Path, sizes=((1280, 720), (1440, 900)), extra_css: st
         pg.wait_for_timeout(400)
         bad += [f"PDF {x}" for x in pg.evaluate(NAME_CHECK_JS)]
         b.close()
-    return bad
+    return sorted(set(errs)) + bad
 
 
 def render_pdf(html_path: Path, pdf_path: Path) -> None:
@@ -328,6 +331,13 @@ def main(argv=None) -> int:
     if not data["kairos"].get("error"):
         I = data["kairos"]["inputs"]
         print(f"KAIROS inputs: {len(I['dates'])} days from {I['src']}" + (f" ({I['why']})" if I.get("why") else ""))
+        B = data["kairos"]["backtest"]
+        if B.get("why"):
+            print(f"WARNING: no KAIROS backtest chart: {B['why']}")
+        else:
+            P = B["proof"]
+            print(f"KAIROS backtest: {len(B['dates'])} days {B['dates'][0]} to {B['dates'][-1]}; proof vs kairos_us.json of {P['end']}: "
+                  f"KAIROS {P['core_total']:+.3f} (file {P['file']['core_total']:+.3f}), S&P 500 {P['bh_total']:+.3f} (file {P['file']['bh_total']:+.3f})")
     if data["tech"].get("error"):
         failed.append("Technical")
         print(f"ERROR Technical: {data['tech']['error']}")
