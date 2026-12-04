@@ -79,7 +79,10 @@ Three slides after Performance (side menu group TECHNICAL).
    the ring card shows what would make us trade, a tile shows that input's history and rule, and
    "Track record" shows this year, the last 3 trades and the backtest periods. A click on the S&P 500 chart
    opens a technical analysis pop-up (as in the first HTML pilot): 50-, 100- and 200-day averages on or off,
-   one lower panel (share invested, RSI 14 or MACD 12/26/9), and one plain-English line per indicator. The
+   one lower panel (share invested, RSI 14 or MACD 12/26/9), a range (3M, 6M, YTD, All: both charts together),
+   and a Signals rail with one card per shown indicator (value, state, one sentence). The header gives the last
+   close with its 1-day and YTD change. Price axis on the right with the last values as tags, a crosshair on both
+   charts and a white tooltip card. The pop-up scrolls inside if the screen is small; the text never shrinks. The
    50- and 100-day averages are simple averages of the deck's closes (from 2 Jan 2025, so they start in March
    and May 2025); the 200-day average is the KAIROS one. A "Backtest" switch in the same pop-up shows KAIROS vs
    the S&P 500 (with dividends), growth of 100 since Feb 1999 (log scale), for 4 periods (full, 1999-2012,

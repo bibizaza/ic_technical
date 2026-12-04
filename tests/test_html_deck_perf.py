@@ -584,7 +584,7 @@ def test_kairos_chart_click_opens_technical_analysis():
     t = (HERE / "template.html").read_text()
     assert 'onclick="openK(\'chart\')" title="Click to add technical analysis"' in t
     assert "if(kind==='chart'||kind==='bt')return openKT(kind==='bt'?'bt':null);" in t
-    assert "const KTS={ma50:false,ma100:false,ma200:true,lower:'inv',view:'ta',per:'Full'}" in t
+    assert "const KTS={ma50:false,ma100:false,ma200:true,lower:'inv',view:'ta',per:'Full',rng:'All'}" in t
     for k in ('data-l="inv"', 'data-l="rsi"', 'data-l="macd"', "'#287451'", "'#4f7bb5'", "'#97752c'"):
         assert k in t
     assert "'chart', 'bt']" in PANEL_CHECK_JS
@@ -683,6 +683,21 @@ def test_kairos_by_year_view_and_calmar_columns():
               "Calmar = return a year ÷ worst fall. Sharpe = return above T-bills ÷ volatility. Backtest, not live results.",
               "In a year with a loss, Sharpe is not a good comparison: a lower volatility makes it more negative.", "<th>Calmar</th>", "${sh(q.core_calmar)}", "${sh(q.bh_calmar)}"):
         assert k in t, k
+
+
+def test_kairos_chart_popup_layout():
+    """The chart pop-up breathes: 32 px padding, a header with the last price and 1-day / YTD chips, quiet controls
+    (line chips, segmented lower panel and range), a Signals rail of cards (under the chart below 1000 px), price
+    axis on the right with end tags, a crosshair on both charts and a white tooltip card. Layout and style only."""
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    for k in (".drawer:has(.kta){width:min(92vw,1320px);height:min(90vh,1000px);padding:32px}", ".kta{gap:24px;overflow-y:auto",
+              "const KRNG=['3M','6M','YTD','All']", 'data-r="${r}"', '<div class="seg">', 'class="tg kcp"', '<aside class="ksr"><h6>Signals</h6>',
+              "@media (max-width:1000px){.kta .ktg{grid-template-columns:minmax(0,1fr)}", "id:'kcross'", "id:'kttags'", "external:ktTip",
+              "y:{position:'right'", "plugins:[ktTags,kcross]", "plugins:[falls,ktTags,kcross]", "chip(P[L]/P[L-1]-1,'1 day')", "'YTD'):''",
+              "b:up?'Above':'Below'", "b:'Overbought'", "b:'Oversold'", "b:'Neutral'", "b:up?'Improving':'Fading'", '<div class="kys" id="ktys">'):
+        assert k in t, k
+    assert "TT," not in t.split("function ktSig")[1].split("function kairosSlide")[0]    # no dark tooltip left in the pop-up
 
 
 def test_kairos_backtest_view_and_build_fails_on_script_errors():

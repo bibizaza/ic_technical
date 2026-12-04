@@ -198,22 +198,69 @@ body.pdfview .klink{display:none}
 .kx h6{font-size:.75em;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:.9em 0 .3em}
 .kx .two{display:flex;gap:2.5em;align-items:flex-start}.kx .two>*{flex:none}.kx .two table{width:auto}
 .kx .nt{font-size:.85em;color:var(--muted);margin-top:.5em;line-height:1.4}
-.kta .tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 8px}
-.kta .lab{color:var(--dim);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-right:2px}
-.kta .sep{width:1px;height:20px;background:var(--line);margin:0 8px}
-.kta .tg{border:1px solid var(--line);background:#fff;color:var(--text-2);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;line-height:1.2;font-family:inherit;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
-.kta .tg:hover{border-color:#c7b783}.kta .tg i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.kta .tg.on{background:var(--text);border-color:var(--text);color:#fff}
-.kta .reads{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;min-height:22px}
-.kta .rd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2)}.kta .rd b{color:var(--text)}
-.kta .rd .dot{width:9px;height:9px;border-radius:50%;flex:none}
-.kta .ktv{flex:1;min-height:0;display:flex;flex-direction:column}.kta .kvs{margin-top:10px}.kta .kvs .tg{font-size:14px;padding:6px 16px}
-.kta .tg:disabled{opacity:.45;cursor:default}.kta .kbt{flex:none;margin-top:6px}
-.kta .ktv.by .kbx{flex:0 0 190px;min-height:150px}.kta .ktv.by .kbt{flex:1;min-height:0;overflow:auto}
-.kta .kys{font-size:14px;color:var(--text);margin:8px 0 2px;font-weight:600}
-.kx table.yr thead{position:sticky;top:0;background:#fff;z-index:1}.kx table.yr tr.dy td{background:rgba(167,73,80,.06)}
+/* KAIROS chart pop-up (both views): 8 px grid, 32 px padding, 24 px between blocks, quiet controls,
+   a Signals rail on the right (under the chart below 1000 px). Scrolls inside if needed; the text never shrinks. */
+.drawer:has(.kta){width:min(92vw,1320px);height:min(90vh,1000px);padding:32px}
+.drawer:has(.kta) .x{top:24px;right:24px}
+.kta{gap:24px;overflow-y:auto;overflow-x:hidden}
+.kta .khd{display:flex;flex-direction:column;gap:8px}
+.kta .kht{display:flex;align-items:center;gap:14px;margin-right:48px}
+.kta .kht h3{font-size:26px;letter-spacing:-.02em}
+.kta .kdt{margin-left:auto;color:var(--dim);font-size:13px;white-space:nowrap}
+.kta .ksub{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.kta .kq{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:36px}
+.kta .kpx{font-size:32px;font-weight:600;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.kta .kchip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+.kta .kchip small{font-weight:500;opacity:.75;font-size:12px}
+.kta .kchip.up{color:#287451;background:#2874511a}.kta .kchip.dn{color:#a74950;background:#a749501a}
+.kta .ksl{font-size:15px;color:var(--text-2);align-self:center}
+.kta .kvs{margin-left:auto}
+.kta .ktv{flex:1;min-height:0;display:flex;flex-direction:column;gap:24px}
+.kta .ktc{display:flex;align-items:center;gap:16px 32px;flex-wrap:wrap}
+.kta .kgrp{display:flex;align-items:center;gap:8px}.kta .krg{margin-left:auto}
+.kta .lab{color:var(--dim);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-right:4px}
+.kta .tg{font-family:inherit;cursor:pointer;font-size:13px;font-weight:600;line-height:1.2}
+.kta .tg:disabled{opacity:.45;cursor:default}
+.kta .seg{display:inline-flex;background:#f0f1ec;border-radius:10px;padding:3px;gap:2px}
+.kta .seg .tg{border:none;background:none;border-radius:8px;padding:6px 14px;color:var(--muted)}
+.kta .seg .tg:hover:not(:disabled){color:var(--text)}
+.kta .seg .tg.on{background:#fff;color:var(--text);box-shadow:0 1px 2px #0000001a,0 1px 6px -2px #0000001f}
+.kta .kcp{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:99px;padding:5px 12px;display:inline-flex;align-items:center;gap:7px}
+.kta .kcp i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.kta .kcp b{display:inline-block;width:12px;visibility:hidden;color:var(--c);font-size:12px}
+.kta .kcp:hover{border-color:#c7b783}
+.kta .kcp.on{color:var(--text);border-color:color-mix(in srgb,var(--c) 40%,#fff);background:color-mix(in srgb,var(--c) 8%,#fff)}.kta .kcp.on b{visibility:visible}
+.kta .ktg{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,72fr) minmax(250px,28fr);gap:32px}
+.kta .ktm{display:flex;flex-direction:column;min-height:0;min-width:0}
+.kta .kbx{position:relative;flex:72 1 0;min-height:200px}
+.kta .klh{margin-top:24px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.kta .klh span{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.kta .klh span i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.kta .kbl{position:relative;flex:28 1 0;min-height:116px;margin-top:8px}
+.kta .ksr{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+.kta .ksr h6{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0}
+.kta .kcs{display:flex;flex-direction:column;gap:12px}
+.kta .kcd{background:linear-gradient(116deg,#fff,#fbfaf6);border:1px solid #e9ebe5;border-right-color:#c7b78366;border-bottom-color:#c7b78366;border-radius:12px;padding:14px 16px;box-shadow:inset 1px 1px 1px #fff,0 8px 20px -16px #665a3550}
+.kta .kcn{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--text-2)}
+.kta .kcn em{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);white-space:nowrap}
+.kta .kcv{margin-top:6px;font-size:22px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.kta .kcv small{font-size:12px;font-weight:500;color:var(--dim)}
+.kta .kcd p{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:var(--text-2)}
+.kta .kfn{font-size:12px;color:var(--dim);line-height:1.5;margin:0}
+.kta .kbt{flex:none}
+.kta .kys{background:var(--gold-soft);border-left:3px solid #97752c;border-radius:8px;padding:12px 16px;font-size:14.5px;font-weight:600;color:var(--text)}
+.kta .kys:empty{display:none}
+.kta .ktv.by{flex:none}.kta .ktv.by .kbx{flex:none;height:220px;min-height:0}
+@media (max-width:1000px){.kta .ktg{grid-template-columns:minmax(0,1fr)}.kta .ktv,.kta .ktg{flex:none}.kta .kbx{flex:none;height:300px}.kta .kbl{flex:none;height:120px}.kta .ksr{overflow:visible}}
+/* white tooltip card of the KAIROS charts (pop-up and Track record panel) */
+.drawer .kttip{position:absolute;pointer-events:none;z-index:3;opacity:0;background:#fff;border:1px solid #e4e8e1;border-radius:10px;box-shadow:0 10px 28px -10px #1d24203d,0 2px 6px #1d242014;padding:10px 12px;min-width:170px;font-size:13px;color:var(--text);transition:opacity .1s}
+.drawer .kttip .ktth{font-weight:600;font-size:12.5px;color:var(--text-2);margin-bottom:6px;white-space:nowrap}
+.drawer .kttip table{width:100%;border-collapse:collapse;table-layout:auto}
+.drawer .kttip td{padding:2px 0;border:none;font-size:13px;text-align:left;width:auto;white-space:nowrap}.drawer .kttip td+td{text-align:right;padding-left:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.drawer .kttip td i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.drawer .kttip .kttf{margin-top:6px;padding-top:6px;border-top:1px solid #eef0eb;font-size:12px;color:var(--muted);white-space:nowrap}
+.kx table.yr thead{position:sticky;top:0;background:#fff;z-index:1}.kx table.yr tr.dy td{background:rgba(167,73,80,.05)}.kx table.yr td{height:40px;border-top-color:#f0f1ec}
 .kx table.yr th.g{text-align:center;border-bottom:1px solid var(--line)}.kx table.yr td.up{color:#287451}.kx table.yr td.dn{color:#a74950}
-.kta .kbx{position:relative;flex:1.7;min-height:200px}.kta .kbl{position:relative;flex:1;min-height:130px;margin-top:6px}
 .dt .kx table{table-layout:auto}.dt .kx td:first-child,.dt .kx th:first-child{width:auto}
 .kx table.per td:first-child{white-space:normal;min-width:11em;padding-right:1.2em}
 #ap_kairos .kx table.per td,#ap_kairos .kx table.per th{padding-left:.3em;padding-right:.3em;font-size:.9em}#ap_kairos .kx table.per td:first-child{white-space:normal;min-width:14.5em;padding-left:0;line-height:1.05}#ap_kairos .kx table.per+.nt{margin-top:4px}#ap_kairos .kx table.per td{padding-top:1px;padding-bottom:1px}#ap_kairos .kx table.per th{white-space:normal;line-height:1.15;vertical-align:bottom}.kx table.per th.g{text-align:center;border-bottom:1px solid var(--line)}
@@ -618,7 +665,7 @@ function openK(kind){if(kind==='chart'||kind==='bt')return openKT(kind==='bt'?'b
    scales:{x:{grid:{display:false},ticks:{font:f,maxRotation:0,callback:(v,k)=>I.dates.length<20?fmtD(I.dates[k]):qtr(I.dates)(k)}},y:{suggestedMin:K.y[0],suggestedMax:K.y[1],grid:{color:'#eef0eb'},ticks:{font:f,callback:v=>kind==='vol'?Math.round(v*100)+'%':v}}}},plugins:[hl]})}
 /* technical analysis pop-up (click on the S&P 500 chart). Behaviour and indicator maths copied from the first
    HTML pilot (mockups/html_deck_pilot/template.html: sma, ema, rsiCalc, MACD 12/26/9, READ, lowerCfg). */
-const KTS={ma50:false,ma100:false,ma200:true,lower:'inv',view:'ta',per:'Full'},KAMB='#b7832f';
+const KTS={ma50:false,ma100:false,ma200:true,lower:'inv',view:'ta',per:'Full',rng:'All'},KAMB='#b7832f';
 const KTL={ma50:['50-day','#287451','short-term'],ma100:['100-day','#4f7bb5','medium-term'],ma200:['200-day','#97752c','long-term']};
 let ktp=null,ktl=null,ktb=null,KTI=null;
 function kkill(){[kch,ktp,ktl,ktb].forEach(c=>c&&c.destroy());kch=ktp=ktl=ktb=null}
@@ -630,38 +677,92 @@ function krsi(p,n=14){const o=Array(p.length).fill(null);let g=0,l=0;
 function ktInd(){if(KTI)return KTI;const P=KA.px,L=P.length-1,E12=kema(P,12),E26=kema(P,26),M=E12.map((v,k)=>v-E26[k]),S=kema(M,9),H=M.map((v,k)=>v-S[k]),W=34,cut=a=>a.map((v,k)=>k<W?null:v);
  let x=null;for(let k=L;k>W;k--)if(Math.sign(H[k])!==Math.sign(H[k-1])){x=KA.dates[k];break}
  return KTI={L,ma50:ksma(P,50),ma100:ksma(P,100),ma200:KA.ma200||P.map(()=>null),rsi:krsi(P),macd:cut(M),sig:cut(S),hist:cut(H),cross:x}}
-function ktRead(k){const I=ktInd(),P=KA.px,L=I.L;
- if(KTL[k]){const m=I[k][L];if(m==null)return [KAMB,`<b>${KTL[k][0]} average:</b> not enough prices.`];
-  const d=P[L]/m-1,up=d>=0,first=KA.dates[I[k].findIndex(v=>v!=null)];
-  return [up?KG:KR,`<b>${sgn(d*100)}% vs the ${k.slice(2)}-day average:</b> ${KTL[k][2]} trend ${up?'up':'down'}${k==='ma200'?'':` (line from ${fmtD(first)})`}.`]}
- if(k==='rsi'){const v=I.rsi[L];return v>=70?[KR,`<b>RSI ${v.toFixed(0)}: overbought.</b> The rally is stretched; wait before adding.`]:
-  v<=30?[KG,`<b>RSI ${v.toFixed(0)}: oversold.</b> A buying zone in the past.`]:[KAMB,`<b>RSI ${v.toFixed(0)}: neutral.</b> No buy or sell signal (buy below 30, caution above 70).`]}
- if(k==='macd'){const up=I.hist[L]>0;return [up?KG:KR,`<b>MACD ${up?'above':'below'} its signal line:</b> momentum ${up?'improving':'fading'}${I.cross?` since ${fmtD(I.cross)}`:''}.`]}
- return [KAMB,`<b>${pc(KA.now.held)} invested.</b> Next trade only if the target moves 10 points or more.`]}
-const ktOpt=(d,y,legend)=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
- plugins:{legend:{display:!!legend,position:'top',align:'end',labels:{boxWidth:14,boxHeight:2,font:{size:12}}},tooltip:{...TT,callbacks:{title:it=>fmtD(d[it[0].dataIndex])}}},
- scales:{x:{grid:{display:false},ticks:{font:{size:13},autoSkip:false,maxRotation:0,callback:(v,k)=>qtr(d)(k)}},y:{grid:{color:'#e4e8e1'},border:{display:false},...y}}});
-function ktLower(){if(ktl){ktl.destroy();ktl=null}const d=KA.dates,I=ktInd(),kind=KTS.lower,tr={};(KA.trades||[]).forEach(t=>tr[t.trade]=t);let cfg;
- if(kind==='inv'){const o=ktOpt(d,{min:0,max:1,ticks:{font:{size:13},stepSize:.5,callback:v=>pc(v)}});
+/* Signals rail: one card per active tool. Same reads as before, split into name, value, state and one sentence. */
+function ktSig(k){const I=ktInd(),P=KA.px,L=I.L,n0=v=>v.toLocaleString('en-US',{maximumFractionDigits:0});
+ if(KTL[k]){const m=I[k][L],nm=`${KTL[k][0]} average`;if(m==null)return {nm,v:'–',b:'No data',c:KAMB,t:'Not enough prices.'};
+  const d=P[L]/m-1,up=d>=0,first=KA.dates[I[k].findIndex(v=>v!=null)],h=KTL[k][2];
+  return {nm,v:sgn(d*100)+'%',sub:`S&amp;P 500 vs the line (${n0(m)})`,b:up?'Above':'Below',c:up?KG:KR,
+   t:`${h[0].toUpperCase()+h.slice(1)} trend ${up?'up':'down'}${k==='ma200'?'':` (line from ${fmtD(first)})`}.`}}
+ if(k==='rsi'){const v=I.rsi[L],r={nm:'RSI 14',v:v.toFixed(0)};return v>=70?{...r,b:'Overbought',c:KR,t:'The rally is stretched; wait before adding.'}:
+  v<=30?{...r,b:'Oversold',c:KG,t:'A buying zone in the past.'}:{...r,b:'Neutral',c:KAMB,t:'No buy or sell signal (buy below 30, caution above 70).'}}
+ if(k==='macd'){const up=I.hist[L]>0;return {nm:'MACD 12/26/9',v:sgn(I.macd[L],1),sub:`signal line ${sgn(I.sig[L],1)}`,b:up?'Improving':'Fading',c:up?KG:KR,
+  t:`MACD ${up?'above':'below'} its signal line${I.cross?` since ${fmtD(I.cross)}`:''}: momentum ${up?'improving':'fading'}.`}}
+ return {nm:'Share invested',v:pc(KA.now.held),sub:`target ${pc(KA.now.target)}`,b:KA.new?`Trade to ${pc(KA.new.to)}`:'Hold',c:KAMB,t:'Next trade only if the target moves 10 points or more.'}}
+const ktCard=s=>`<div class="kcd" style="--c:${s.c}"><div class="kcn"><span>${s.nm}</span><em>${s.b}</em></div><div class="kcv">${s.v}${s.sub?`<small>${s.sub}</small>`:''}</div><p>${s.t}</p></div>`;
+/* range selector: both charts show the same days; the indicators are computed on the full history first */
+const KRNG=['3M','6M','YTD','All'];
+function ktI0(){const d=KA.dates,last=d[d.length-1];if(KTS.rng==='All')return 0;let s=last.slice(0,4)+'-01-01';
+ if(KTS.rng!=='YTD'){const t=new Date(last+'T00:00:00');t.setMonth(t.getMonth()-(KTS.rng==='3M'?3:6));s=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
+ const k=d.findIndex(x=>x>=s);return k<0?0:k}
+const ktX=d=>d.length<150?((v,k)=>k===0||d[k].slice(5,7)!==d[k-1].slice(5,7)?mon(d[k])+" '"+d[k].slice(2,4):null):((v,k)=>qtr(d)(k));
+/* white tooltip card: date on top, values right-aligned (HTML, inside the chart box) */
+function ktTip({chart,tooltip:t}){const box=chart.canvas.parentNode;let el=box.querySelector('.kttip');
+ if(!el){el=document.createElement('div');el.className='kttip';box.appendChild(el)}
+ if(!t.opacity||!t.dataPoints||!t.dataPoints.length){el.style.opacity=0;return}
+ const col=p=>{const ds=p.dataset,c=(ds.type||chart.config.type)==='bar'?ds.backgroundColor:ds.borderColor;return Array.isArray(c)?c[p.dataIndex]:c};
+ const rows=t.dataPoints.map((p,i)=>{const s=((t.body[i]||{}).lines||[]).join(' ').trim(),j=s.lastIndexOf(': ');
+  return `<tr><td><i style="background:${col(p)}"></i>${j<0?s:s.slice(0,j)}</td><td>${j<0?'':s.slice(j+2)}</td></tr>`}).join('');
+ const foot=(t.afterBody||[]).filter(Boolean).map(s=>`<div class="kttf">${s}</div>`).join('');
+ el.innerHTML=`<div class="ktth">${(t.title||[]).join(' ')}</div><table>${rows}</table>${foot}`;el.style.opacity=1;
+ const W=box.clientWidth,H=box.clientHeight,w=el.offsetWidth,h=el.offsetHeight,x=t.caretX,y=t.caretY;
+ el.style.left=(x+16+w>W?Math.max(0,x-16-w):x+16)+'px';el.style.top=Math.max(0,Math.min(H-h,y-h/2))+'px'}
+/* thin vertical crosshair, the same day on the price chart and the lower panel */
+let KTX=null;
+function ktSync(src){[ktp,ktl,ktb].forEach(c=>{if(c&&c!==src)c.draw()})}
+const kcross={id:'kcross',afterEvent(ch,a){const e=a.event;
+  if(e.type==='mouseout'){if(KTX!=null){KTX=null;ktSync(ch);a.changed=true}return}
+  if(e.type!=='mousemove')return;const r=ch.chartArea;
+  const i=e.x>=r.left&&e.x<=r.right&&e.y>=r.top&&e.y<=r.bottom?Math.round(ch.scales.x.getValueForPixel(e.x)):null;
+  if(i!==KTX){KTX=i;ktSync(ch);a.changed=true}},
+ afterDatasetsDraw(ch){if(KTX==null)return;const {ctx,chartArea:r}=ch,x=Math.round(ch.scales.x.getPixelForValue(KTX))+.5;if(x<r.left||x>r.right)return;
+  ctx.save();ctx.strokeStyle='#30393459';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,r.top);ctx.lineTo(x,r.bottom);ctx.stroke();ctx.restore()}};
+/* last value of each shown line as a tag on the right axis (filled for the main series), instead of a legend */
+const KGUT=112;
+const ktTags={id:'kttags',afterDraw(ch){const {ctx,chartArea:r,scales:{y}}=ch,T=[],h=19,fm=v=>v.toLocaleString('en-US',{maximumFractionDigits:v<1000?1:0});
+ ch.data.datasets.forEach((ds,i)=>{if(!ds.tagLab&&!ds.tagFill||!ch.isDatasetVisible(i))return;const v=ds.data[ds.data.length-1];if(v==null)return;T.push({y:y.getPixelForValue(v),v,ds})});
+ T.sort((p,q)=>p.y-q.y);for(let k=1;k<T.length;k++)T[k].y=Math.max(T[k].y,T[k-1].y+h+2);
+ for(let k=T.length-1;k>=0;k--)T[k].y=Math.min(T[k].y,k===T.length-1?r.bottom:T[k+1].y-h-2);
+ ctx.save();ctx.font='600 11.5px Inter,system-ui,sans-serif';ctx.textBaseline='middle';
+ T.forEach(t=>{const s=(t.ds.tagLab?t.ds.tagLab+' ':'')+fm(t.v),w=ctx.measureText(s).width+12,x=r.right+6;
+  ctx.beginPath();ctx.roundRect(x,t.y-h/2,w,h,5);ctx.fillStyle=t.ds.tagFill?t.ds.borderColor:'#fff';ctx.fill();
+  if(!t.ds.tagFill){ctx.strokeStyle=t.ds.borderColor;ctx.lineWidth=1;ctx.stroke()}
+  ctx.fillStyle=t.ds.tagFill?'#fff':t.ds.borderColor;ctx.fillText(s,x+6,t.y+.5)});ctx.restore()}};
+const KAX={font:{size:13},color:'#7a837d'};
+const ktOpt=(d,y)=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},layout:{padding:{top:8}},
+ plugins:{legend:{display:false},tooltip:{enabled:false,external:ktTip,callbacks:{title:it=>fmtD(d[it[0].dataIndex])}}},
+ scales:{x:{grid:{display:false},border:{color:'#dfe3da'},ticks:{...KAX,autoSkip:false,maxRotation:0,align:'inner',callback:ktX(d)}},
+  y:{position:'right',grid:{color:'#eef0eb'},border:{display:false},afterFit:s=>{s.width=KGUT},...y,ticks:{...KAX,padding:10,...(y.ticks||{})}}}});
+function ktLower(){if(ktl){ktl.destroy();ktl=null}const i0=ktI0(),d=KA.dates.slice(i0),cut=a=>a.slice(i0),I=ktInd(),kind=KTS.lower,tr={};(KA.trades||[]).forEach(t=>tr[t.trade]=t);let cfg,tl;
+ if(kind==='inv'){tl='Share invested';const o=ktOpt(d,{min:0,max:1,ticks:{stepSize:.5,callback:v=>pc(v)}});
   o.plugins.tooltip.callbacks.label=x=>` Share invested: ${pc(x.raw)}`;o.plugins.tooltip.callbacks.afterBody=it=>{const t=tr[d[it[0].dataIndex]];return t?`${wd(t.trade)}: ${pc(t.frm)} → ${pc(t.to)}`:''};
-  cfg={type:'line',data:{labels:d,datasets:[{label:'Share invested',data:KA.w,stepped:true,borderColor:'#97752c',borderWidth:1.6,backgroundColor:'#b29a5e80',fill:'origin',
+  cfg={type:'line',data:{labels:d,datasets:[{label:'Share invested',data:cut(KA.w),stepped:true,borderColor:'#97752c',borderWidth:1.6,backgroundColor:'#b29a5e59',fill:'origin',
    pointRadius:d.map(x=>tr[x]?4:0),pointHoverRadius:d.map(x=>tr[x]?6:0),pointStyle:'triangle',pointRotation:d.map(x=>tr[x]&&tr[x].to<tr[x].frm?180:0),pointBorderWidth:0,
    pointBackgroundColor:d.map(x=>tr[x]?(tr[x].to>tr[x].frm?KG:KR):'#97752c')}]},options:o}}
- else if(kind==='rsi'){const o=ktOpt(d,{min:0,max:100,afterBuildTicks:ax=>{ax.ticks=[30,50,70].map(v=>({value:v}))},ticks:{font:{size:13},autoSkip:false}},true);
-  o.plugins.tooltip.filter=x=>x.datasetIndex===0;o.plugins.tooltip.callbacks.label=x=>` RSI ${x.raw==null?'–':x.raw.toFixed(1)}`;const band=v=>d.map(()=>v);
-  cfg={type:'line',data:{labels:d,datasets:[{label:'RSI (14 days)',data:I.rsi,borderColor:'#252d2a',borderWidth:1.5,pointRadius:0},
+ else if(kind==='rsi'){tl='RSI 14 <span>overbought above 70, oversold below 30</span>';const o=ktOpt(d,{min:0,max:100,afterBuildTicks:ax=>{ax.ticks=(ax.height<110?[30,70]:[30,50,70]).map(v=>({value:v}))},ticks:{autoSkip:false}});
+  o.plugins.tooltip.filter=x=>x.datasetIndex===0;o.plugins.tooltip.callbacks.label=x=>` RSI: ${x.raw==null?'–':x.raw.toFixed(1)}`;const band=v=>d.map(()=>v);
+  cfg={type:'line',data:{labels:d,datasets:[{label:'RSI (14 days)',data:cut(I.rsi),borderColor:'#252d2a',borderWidth:1.5,pointRadius:0},
    {label:'Overbought 70',data:band(70),borderColor:KR,borderDash:[4,4],borderWidth:1,pointRadius:0,pointHoverRadius:0,fill:{target:{value:100}},backgroundColor:'#a7495014'},
    {label:'Oversold 30',data:band(30),borderColor:KG,borderDash:[4,4],borderWidth:1,pointRadius:0,pointHoverRadius:0,fill:{target:{value:0}},backgroundColor:'#28745114'}]},options:o}}
- else{const o=ktOpt(d,{ticks:{font:{size:13},maxTicksLimit:5,callback:v=>v.toLocaleString('en-US')}},true);o.plugins.tooltip.callbacks.label=x=>` ${x.dataset.label}: ${x.raw==null?'–':x.raw.toFixed(1)}`;
-  cfg={type:'bar',data:{labels:d,datasets:[
-   {type:'bar',label:'Histogram',data:I.hist,backgroundColor:I.hist.map(v=>v>=0?'#28745166':'#a7495066'),barPercentage:1,categoryPercentage:1,order:3},
-   {type:'line',label:'MACD',data:I.macd,borderColor:'#252d2a',borderWidth:1.5,pointRadius:0,order:1},
-   {type:'line',label:'Signal',data:I.sig,borderColor:'#97752c',borderWidth:1.5,pointRadius:0,order:2}]},options:o}}
- ktl=new Chart($('#ktl'),cfg)}
+ else{tl=`MACD 12/26/9 <span><i style="background:#252d2a"></i>MACD</span><span><i style="background:#97752c"></i>Signal</span><span><i style="background:#28745199"></i>Histogram</span>`;
+  const o=ktOpt(d,{ticks:{maxTicksLimit:4,callback:v=>v.toLocaleString('en-US')}});o.plugins.tooltip.callbacks.label=x=>` ${x.dataset.label}: ${x.raw==null?'–':x.raw.toFixed(1)}`;
+  const H=cut(I.hist);cfg={type:'bar',data:{labels:d,datasets:[
+   {type:'bar',label:'Histogram',data:H,backgroundColor:H.map(v=>v>=0?'#28745166':'#a7495066'),barPercentage:1,categoryPercentage:1,order:3},
+   {type:'line',label:'MACD',data:cut(I.macd),borderColor:'#252d2a',borderWidth:1.5,pointRadius:0,order:1},
+   {type:'line',label:'Signal',data:cut(I.sig),borderColor:'#97752c',borderWidth:1.5,pointRadius:0,order:2}]},options:o}}
+ cfg.plugins=[kcross];$('#ktlt').innerHTML=tl;ktl=new Chart($('#ktl'),cfg)}
+function ktPrice(){if(ktp){ktp.destroy();ktp=null}const i0=ktI0(),d=KA.dates.slice(i0),w=KA.w.slice(i0),I=ktInd(),tr={},n0=v=>v.toLocaleString('en-US',{maximumFractionDigits:0});
+ (KA.trades||[]).forEach(t=>tr[t.trade]=t);
+ const o=ktOpt(d,{ticks:{maxTicksLimit:5,callback:v=>v.toLocaleString('en-US')}});o.scales.x.ticks.display=false;o.scales.x.border={display:false};
+ o.plugins.tooltip.callbacks.label=x=>` ${x.dataset.label}: ${x.raw==null?'–':n0(x.raw)}`;
+ o.plugins.tooltip.callbacks.afterBody=it=>{const k=it[0].dataIndex,t=tr[d[k]];return [`Share invested: ${pc(w[k])}`].concat(t?[`${wd(t.trade)}: ${pc(t.frm)} → ${pc(t.to)}`]:[])};
+ ktp=new Chart($('#ktp'),{type:'line',data:{labels:d,datasets:[{label:'S&P 500',data:KA.px.slice(i0),borderColor:'#303934',borderWidth:1.8,pointRadius:0,tagFill:true},
+  ...Object.entries(KTL).map(([k,[l,c]])=>({key:k,label:l+' average',tagLab:l,data:I[k].slice(i0),borderColor:c,borderWidth:1.6,borderDash:k==='ma200'?[7,5]:[],pointRadius:0,hidden:!KTS[k]}))]},
+  options:o,plugins:[ktTags,kcross]})}
 function ktDraw(){document.querySelectorAll('#dbody .tg[data-k]').forEach(b=>b.classList.toggle('on',KTS[b.dataset.k]));
  document.querySelectorAll('#dbody .tg[data-l]').forEach(b=>b.classList.toggle('on',KTS.lower===b.dataset.l));
+ document.querySelectorAll('#dbody .tg[data-r]').forEach(b=>b.classList.toggle('on',KTS.rng===b.dataset.r));
  ktp.data.datasets.forEach(x=>{if(x.key)x.hidden=!KTS[x.key]});ktp.update('none');
- $('#ktr').innerHTML=[...Object.keys(KTL).filter(k=>KTS[k]),KTS.lower].map(k=>{const [c,t]=ktRead(k);return `<div class="rd"><span class="dot" style="background:${c}"></span><span>${t}</span></div>`}).join('')}
+ $('#ktr').innerHTML=[...Object.keys(KTL).filter(k=>KTS[k]),KTS.lower].map(k=>ktCard(ktSig(k))).join('')}
 /* backtest: KAIROS vs S&P 500 (with dividends), daily since Feb 1999, built by the KAIROS code (kairos_backtest.py),
    proof-checked against kairos_us.json at build time. The fall windows are the KAIROS stress windows
    (research/us_gauge/combo_f.py and stress_periods.py WINDOWS). */
@@ -677,14 +778,14 @@ function ktBTCfg(key,fs){const B=KA.backtest,P=B.periods.find(q=>q.key===key),i0
    if(k0<0||k1<k0)return;const x0=x.getPixelForValue(k0),x1=x.getPixelForValue(k1);
    ctx.fillStyle='rgba(167,73,80,.08)';ctx.fillRect(x0,a.top,Math.max(x1-x0,2),a.bottom-a.top);ctx.fillStyle='#8f4a50';ctx.fillText(lab,x0+3,a.top+fs)});ctx.restore()}};
  return {type:'line',data:{labels:d,datasets:[
-   {label:`KAIROS: 100 → ${nf(c[c.length-1])}`,data:c,borderColor:'#97752c',borderWidth:2.2,pointRadius:0},
-   {label:`S&P 500: 100 → ${nf(s[s.length-1])}`,data:s,borderColor:'#303934',borderWidth:1.4,pointRadius:0}]},
-  options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-   plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:16,boxHeight:2,font:{size:fs}}},
-    tooltip:{...TT,callbacks:{title:it=>fmtD(d[it[0].dataIndex]),label:x=>` ${x.dataset.label.split(':')[0]}: ${nf(x.raw)}`}}},
-   scales:{x:{grid:{display:false},ticks:{font:f,autoSkip:false,maxRotation:0,callback:xt}},
-    y:log?{type:'logarithmic',grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,autoSkip:false,callback:v=>{const m=v/Math.pow(10,Math.floor(Math.log10(v)+1e-9));return [1,2,5].some(q=>Math.abs(m-q)<1e-6)?v.toLocaleString('en-US'):null}}}
-     :{grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,maxTicksLimit:6}}}},plugins:[falls]}}
+   {label:`KAIROS: 100 → ${nf(c[c.length-1])}`,data:c,borderColor:'#97752c',borderWidth:2.2,pointRadius:0,tagLab:'KAIROS',tagFill:true},
+   {label:`S&P 500: 100 → ${nf(s[s.length-1])}`,data:s,borderColor:'#303934',borderWidth:1.4,pointRadius:0,tagLab:'S&P 500',tagFill:true}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},layout:{padding:{top:8}},
+   plugins:{legend:{display:false},
+    tooltip:{enabled:false,external:ktTip,callbacks:{title:it=>fmtD(d[it[0].dataIndex]),label:x=>` ${x.dataset.label.split(':')[0]}: ${nf(x.raw)}`}}},
+   scales:{x:{grid:{display:false},border:{color:'#dfe3da'},ticks:{font:f,color:'#7a837d',autoSkip:false,maxRotation:0,callback:xt}},
+    y:log?{type:'logarithmic',position:'right',grid:{color:'#eef0eb'},border:{display:false},afterFit:s_=>{s_.width=KGUT},ticks:{font:f,color:'#7a837d',padding:10,autoSkip:false,callback:v=>{const m=v/Math.pow(10,Math.floor(Math.log10(v)+1e-9));return [1,2,5].some(q=>Math.abs(m-q)<1e-6)?v.toLocaleString('en-US'):null}}}
+     :{position:'right',grid:{color:'#eef0eb'},border:{display:false},afterFit:s_=>{s_.width=KGUT},ticks:{font:f,color:'#7a837d',padding:10,maxTicksLimit:5}}}},plugins:[falls,ktTags,kcross]}}
 function ktBTTable(key){const P=KA.backtest.periods.find(q=>q.key===key),pp=x=>x==null?'–':sgn(x*100)+'%',sh=x=>x==null?'–':sgn(x,2);
  return `<table><tr><th>${P.label} · ${fmtD(P.start)} to ${fmtD(P.end)}</th><th>Total return</th><th>Return a year</th><th>Sharpe</th><th>Calmar</th><th>Worst fall</th></tr>`+
   [['KAIROS','core'],['S&amp;P 500','bh']].map(([n,k])=>`<tr><td>${n}</td><td class="${P[k+'_total']>=0?'up':'dn'}"><em>${pp(P[k+'_total'])}</em></td><td>${pp(P[k+'_cagr'])}</td><td>${sh(P[k+'_sharpe'])}</td><td>${sh(P[k+'_calmar'])}</td><td class="dn">${pp(P[k+'_dd'])}</td></tr>`).join('')+'</table>'}
@@ -693,59 +794,61 @@ function ktBTTable(key){const P=KA.backtest.periods.find(q=>q.key===key),pp=x=>x
 function ktBYSummary(Y){const N=Y.length,beat=Y.filter(y=>y.core_total>y.bh_total).length,D=Y.filter(y=>y.bh_total<0),dk=D.filter(y=>y.core_total>y.bh_total).length;
  return `KAIROS beat the S&amp;P 500 in ${beat} of ${N} years.`+(D.length?` In the ${D.length} years the S&amp;P 500 fell, KAIROS did better ${dk===D.length?'every time':`in ${dk}`}.`:'')}
 function ktYLab(y,k,n){return String(y.year)+(k===0&&y.start.slice(5)>'01-07'?` (from ${fmtD(y.start).replace(/ \d{4}$/,'')})`:'')+(k===n-1&&y.end.slice(5)<'12-24'?` (to ${fmtD(y.end).replace(/ \d{4}$/,'')})`:'')}
-function ktBYDraw(){const Y=KA.backtest.years,n=Y.length,pp=x=>x==null?'–':sgn(x*100)+'%',sh=x=>x==null?'–':sgn(x,2),f={size:12};
- $('#ktlead').textContent=`Calendar years. Data to ${fmtD(Y[n-1].end)}.`;
+function ktBYDraw(){const Y=KA.backtest.years,n=Y.length,pp=x=>x==null?'–':sgn(x*100)+'%',sh=x=>x==null?'–':sgn(x,2),f={size:13};
+ $('#ktq').innerHTML='<span class="ksl">Calendar years: the return of each year</span>';$('#ktlead').textContent=`Data to ${fmtD(Y[n-1].end)}`;
  ktb=new Chart($('#ktb'),{type:'bar',data:{labels:Y.map(y=>String(y.year)),datasets:[
-   {label:'KAIROS',data:Y.map(y=>y.core_total),backgroundColor:'#97752c',barPercentage:.9,categoryPercentage:.75},
-   {label:'S&P 500',data:Y.map(y=>y.bh_total),backgroundColor:'#303934',barPercentage:.9,categoryPercentage:.75}]},
+   {label:'KAIROS',data:Y.map(y=>y.core_total),backgroundColor:'#97752c',borderRadius:2,barPercentage:.9,categoryPercentage:.75},
+   {label:'S&P 500',data:Y.map(y=>y.bh_total),backgroundColor:'#303934',borderRadius:2,barPercentage:.9,categoryPercentage:.75}]},
   options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-   plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:12,boxHeight:12,font:f}},
-    tooltip:{...TT,callbacks:{title:it=>ktYLab(Y[it[0].dataIndex],it[0].dataIndex,n),label:x=>` ${x.dataset.label}: ${pp(x.raw)}`}}},
-   scales:{x:{grid:{display:false},ticks:{font:f,autoSkip:false,maxRotation:0,callback:(v,k)=>k%2===0||k===n-1?"'"+String(Y[k].year).slice(2):null}},
-    y:{grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,maxTicksLimit:6,callback:v=>Math.round(v*100)+'%'}}}}});
+   plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:10,boxHeight:10,font:{size:12},color:'#5f6a63'}},
+    tooltip:{enabled:false,external:ktTip,callbacks:{title:it=>ktYLab(Y[it[0].dataIndex],it[0].dataIndex,n),label:x=>` ${x.dataset.label}: ${pp(x.raw)}`}}},
+   scales:{x:{grid:{display:false},border:{color:'#dfe3da'},ticks:{font:f,color:'#7a837d',autoSkip:false,maxRotation:0,callback:(v,k)=>k%2===0||k===n-1?"'"+String(Y[k].year).slice(2):null}},
+    y:{position:'right',grid:{color:'#eef0eb'},border:{display:false},afterFit:s=>{s.width=KGUT},ticks:{font:f,color:'#7a837d',padding:10,maxTicksLimit:5,callback:v=>Math.round(v*100)+'%'}}}},plugins:[kcross]});
  const rows=[...Y.keys()].reverse().map(k=>{const y=Y[k],d=y.core_total-y.bh_total;
   return `<tr class="${y.bh_total<0?'dy':''}"><td>${ktYLab(y,k,n)}</td><td><em>${pp(y.core_total)}</em></td><td>${pp(y.bh_total)}</td><td class="${d>0?'up':d<0?'dn':''}">${sgn(d*100)} pp</td>`+
    `<td>${pp(y.core_dd)}</td><td>${pp(y.bh_dd)}</td><td>${sh(y.core_sharpe)}</td><td>${sh(y.bh_sharpe)}</td><td>${sh(y.core_calmar)}</td><td>${sh(y.bh_calmar)}</td></tr>`}).join('');
- $('#ktbt').innerHTML=`<p class="kys">${ktBYSummary(Y)}</p><table class="yr"><thead><tr><th></th><th class="g" colspan="3">Return</th><th class="g" colspan="2">Worst fall</th><th class="g" colspan="2">Sharpe</th><th class="g" colspan="2">Calmar</th></tr>
+ $('#ktys').innerHTML=ktBYSummary(Y);
+ $('#ktbt').innerHTML=`<table class="yr"><thead><tr><th></th><th class="g" colspan="3">Return</th><th class="g" colspan="2">Worst fall</th><th class="g" colspan="2">Sharpe</th><th class="g" colspan="2">Calmar</th></tr>
   <tr><th>Year</th><th>KAIROS</th><th>S&amp;P 500</th><th>Difference</th><th>KAIROS</th><th>S&amp;P 500</th><th>KAIROS</th><th>S&amp;P 500</th><th>KAIROS</th><th>S&amp;P 500</th></tr></thead><tbody>${rows}</tbody></table>`;
  const cashY=Y.filter(y=>y.core_all_cash&&y.core_sharpe==null).map(y=>y.year);
  $('#ktbn').innerHTML='Calmar = return a year ÷ worst fall. Sharpe = return above T-bills ÷ volatility. Backtest, not live results. Shaded rows: years the S&amp;P 500 fell. In a year with a loss, Sharpe is not a good comparison: a lower volatility makes it more negative.'+
   (cashY.length?` KAIROS Sharpe “–” in ${cashY.join(', ')}: in T-bills the whole year, so no return above T-bills.`:'')}
 function openKT(view){if(view)KTS.view=view;if(!KBT())KTS.view='ta';
- $('#dbody').innerHTML=`<div class="dt kta"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3 id="ktt"></h3><p class="lead" id="ktlead"></p></div>
-  <div class="tools kvs"><button class="tg" data-v="ta">Technical analysis</button><button class="tg" data-v="bt"${KBT()?'':` disabled title="No backtest: ${(KA.backtest||{}).why||'no data'}"`}>Backtest</button></div>
+ $('#dbody').innerHTML=`<div class="dt kta"><div class="khd"><div class="kht"><span class="tag">KAIROS · S&amp;P 500</span><h3 id="ktt"></h3><span class="kdt" id="ktlead"></span></div>
+  <div class="ksub"><div class="kq" id="ktq"></div><div class="seg kvs"><button class="tg" data-v="ta">Technical analysis</button><button class="tg" data-v="bt"${KBT()?'':` disabled title="No backtest: ${(KA.backtest||{}).why||'no data'}"`}>Backtest</button></div></div></div>
   <div class="ktv" id="ktv"></div></div>`;
  document.body.classList.add('open');
  document.querySelectorAll('#dbody .tg[data-v]').forEach(b=>b.onclick=()=>{if(KTS.view===b.dataset.v)return;KTS.view=b.dataset.v;ktView()});
  ktView()}
-function ktView(){kkill();document.querySelectorAll('#dbody .tg[data-v]').forEach(b=>b.classList.toggle('on',KTS.view===b.dataset.v));
+function ktView(){kkill();KTX=null;document.querySelectorAll('#dbody .tg[data-v]').forEach(b=>b.classList.toggle('on',KTS.view===b.dataset.v));$('#ktv').classList.remove('by');
  if(KTS.view==='bt')return ktBTView();
- const d=KA.dates,I=ktInd(),tr={};(KA.trades||[]).forEach(t=>tr[t.trade]=t);
- $('#ktt').innerHTML='S&amp;P 500: technical analysis';$('#ktlead').textContent=`Data to ${fmtD(KA.asof)}.`;
- $('#ktv').innerHTML=`<div class="tools"><span class="lab">Lines</span>${Object.entries(KTL).map(([k,[l,c]])=>`<button class="tg" data-k="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}
-   <span class="sep"></span><span class="lab">Lower panel</span><button class="tg" data-l="inv">Invested</button><button class="tg" data-l="rsi">RSI 14</button><button class="tg" data-l="macd">MACD 12/26/9</button></div>
-  <div class="reads" id="ktr"></div><div class="kbx"><canvas id="ktp"></canvas></div><div class="kbl"><canvas id="ktl"></canvas></div>
-  <p class="note">Daily closes since ${fmtD(d[0])}. 50- and 100-day: simple averages of these closes; 200-day: from the KAIROS file. RSI 14 days; MACD 12, 26, 9. Click a button to show or hide a line.</p>`;
- const o=ktOpt(d,{ticks:{font:{size:13},maxTicksLimit:6,callback:v=>v.toLocaleString('en-US')}});
- o.plugins.tooltip.callbacks.label=x=>` ${x.dataset.label}: ${x.raw==null?'–':x.raw.toLocaleString('en-US',{maximumFractionDigits:0})}`;
- o.plugins.tooltip.callbacks.afterBody=it=>{const k=it[0].dataIndex,t=tr[d[k]];return [`Share invested: ${pc(KA.w[k])}`].concat(t?[`${wd(t.trade)}: ${pc(t.frm)} → ${pc(t.to)}`]:[])};
- ktp=new Chart($('#ktp'),{type:'line',data:{labels:d,datasets:[{label:'S&P 500',data:KA.px,borderColor:'#303934',borderWidth:1.8,pointRadius:0},
-  ...Object.entries(KTL).map(([k,[l,c]])=>({key:k,label:l+' average',data:I[k],borderColor:c,borderWidth:1.6,borderDash:k==='ma200'?[7,5]:[],pointRadius:0,hidden:!KTS[k]}))]},options:o});
- ktLower();
+ const d=KA.dates,P=KA.px,L=P.length-1,y0=d.map((x,k)=>x<d[L].slice(0,4)?k:-1).filter(k=>k>=0).pop(),
+  chip=(x,l)=>`<span class="kchip ${x>=0?'up':'dn'}">${sgn(x*100)}% <small>${l}</small></span>`;
+ $('#ktt').innerHTML='S&amp;P 500: technical analysis';$('#ktlead').textContent=`Data to ${fmtD(KA.asof)}`;
+ $('#ktq').innerHTML=`<span class="kpx">${P[L].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>${chip(P[L]/P[L-1]-1,'1 day')}${y0!=null?chip(P[L]/P[y0]-1,'YTD'):''}`;
+ $('#ktv').innerHTML=`<div class="ktc"><div class="kgrp"><span class="lab">Lines</span>${Object.entries(KTL).map(([k,[l,c]])=>`<button class="tg kcp" data-k="${k}" style="--c:${c}"><i></i>${l}<b>✓</b></button>`).join('')}</div>
+   <div class="kgrp"><span class="lab">Lower panel</span><div class="seg"><button class="tg" data-l="inv">Invested</button><button class="tg" data-l="rsi">RSI 14</button><button class="tg" data-l="macd">MACD 12/26/9</button></div></div>
+   <div class="kgrp krg"><span class="lab">Range</span><div class="seg">${KRNG.map(r=>`<button class="tg" data-r="${r}">${r}</button>`).join('')}</div></div></div>
+  <div class="ktg"><div class="ktm"><div class="kbx"><canvas id="ktp"></canvas></div><div class="klh" id="ktlt"></div><div class="kbl"><canvas id="ktl"></canvas></div></div>
+   <aside class="ksr"><h6>Signals</h6><div class="kcs" id="ktr"></div></aside></div>
+  <p class="kfn">Daily closes since ${fmtD(d[0])}. 50- and 100-day: simple averages of these closes; 200-day: from the KAIROS file. RSI 14 days; MACD 12, 26, 9. Click a button to show or hide a line.</p>`;
+ ktPrice();ktLower();
  document.querySelectorAll('#dbody .tg[data-k]').forEach(b=>b.onclick=()=>{KTS[b.dataset.k]=!KTS[b.dataset.k];ktDraw()});
- document.querySelectorAll('#dbody .tg[data-l]').forEach(b=>b.onclick=()=>{if(KTS.lower===b.dataset.l)return;KTS.lower=b.dataset.l;ktLower();ktDraw()});
+ document.querySelectorAll('#dbody .tg[data-l]').forEach(b=>b.onclick=()=>{if(KTS.lower===b.dataset.l)return;KTS.lower=b.dataset.l;KTX=null;ktLower();ktDraw()});
+ document.querySelectorAll('#dbody .tg[data-r]').forEach(b=>b.onclick=()=>{if(KTS.rng===b.dataset.r)return;KTS.rng=b.dataset.r;KTX=null;ktPrice();ktLower();ktDraw()});
  ktDraw()}
 function ktBTView(){const B=KA.backtest;
  $('#ktt').innerHTML='KAIROS vs S&amp;P 500: backtest';
- $('#ktv').innerHTML=`<div class="tools"><span class="lab">Period</span>${B.periods.map(q=>`<button class="tg" data-p="${q.key}">${q.label}</button>`).join('')}${(B.years||[]).length?'<button class="tg" data-p="By year">By year</button>':''}</div>
-  <div class="kbx"><canvas id="ktb"></canvas></div><div class="kx kbt" id="ktbt"></div><p class="note" id="ktbn">${KBTNOTE}</p>`;
+ $('#ktv').innerHTML=`<div class="ktc"><div class="kgrp"><span class="lab">Period</span><div class="seg">${B.periods.map(q=>`<button class="tg" data-p="${q.key}">${q.label}</button>`).join('')}${(B.years||[]).length?'<button class="tg" data-p="By year">By year</button>':''}</div></div></div>
+  <div class="kbx"><canvas id="ktb"></canvas></div><div class="kys" id="ktys"></div><div class="kx kbt" id="ktbt"></div><p class="kfn" id="ktbn">${KBTNOTE}</p>`;
  document.querySelectorAll('#dbody .tg[data-p]').forEach(b=>b.onclick=()=>{if(KTS.per===b.dataset.p)return;KTS.per=b.dataset.p;ktBTDraw()});
  ktBTDraw()}
-function ktBTDraw(){if(ktb){ktb.destroy();ktb=null}
+function ktBTDraw(){if(ktb){ktb.destroy();ktb=null}KTX=null;
  document.querySelectorAll('#dbody .tg[data-p]').forEach(b=>b.classList.toggle('on',KTS.per===b.dataset.p));
- const by=KTS.per==='By year'&&(KA.backtest.years||[]).length;$('#ktv').classList.toggle('by',!!by);
+ const by=KTS.per==='By year'&&(KA.backtest.years||[]).length;$('#ktv').classList.toggle('by',!!by);$('#ktys').innerHTML='';
  if(by)return ktBYDraw();$('#ktbn').innerHTML=KBTNOTE;const P=KA.backtest.periods.find(q=>q.key===KTS.per);
- $('#ktlead').textContent=`Growth of 100${(KA.backtest.dates.indexOf(P.end)-KA.backtest.dates.indexOf(P.start))/252>=1.5?', log scale':''}. Data to ${fmtD(P.end)}.`;
+ $('#ktq').innerHTML=`<span class="ksl">Growth of 100${(KA.backtest.dates.indexOf(P.end)-KA.backtest.dates.indexOf(P.start))/252>=1.5?', log scale':''}</span>`;
+ $('#ktlead').textContent=`Data to ${fmtD(P.end)}`;
  ktb=new Chart($('#ktb'),ktBTCfg(KTS.per,13));$('#ktbt').innerHTML=ktBTTable(KTS.per)}
 function kairosSlide(){const n=KA.now,a=n.held,M=kmove(),tIn=n.dmas>=45,eIn=n.rev_z>=0,sig=n.sigma21;
  const head=`S&amp;P 500: ${M.verb==='HOLD'?'hold':'now'} ${pc(a)} invested`;
