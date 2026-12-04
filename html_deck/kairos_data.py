@@ -112,6 +112,7 @@ def backtest(j: dict, day: str, code_dir: Optional[Path]) -> dict:
         return {"why": f"the backtest ends on {b['dates'][-1] if b['dates'] else '-'}, not {day}"}
     clean = lambda q: {k: (None if isinstance(v, float) and v != v else v) for k, v in q.items()}
     return {"dates": b["dates"], "core": b["core"], "bh": b["bh"], "periods": [clean(q) for q in b["periods"]],
+            "years": [clean(q) for q in b.get("years", [])], "windows": [clean(q) for q in b.get("windows", [])],
             "proof": {**got, "file": {k: ref[k] for k in got if k in ref}}}
 
 
@@ -188,6 +189,10 @@ def kairos(folder: Path, asof: str, code_dir: Optional[Path] = KAIROS_CODE) -> d
                     for q in j.get("periods", [])], "full_label": j.get("full_label"),
     }
     out["perf"] = perf_from_backtest(bt) or _perf(folder, day)
+    cal = {w["window"]: w for w in bt.get("windows", [])}          # Calmar for the kairos_us.json periods
+    for q in out["periods"]:
+        w = cal.get(q.get("window"), {})
+        q["core_calmar"], q["bh_calmar"] = w.get("core_calmar"), w.get("bh_calmar")
     return out
 
 

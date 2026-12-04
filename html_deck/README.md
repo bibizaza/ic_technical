@@ -83,7 +83,10 @@ Three slides after Performance (side menu group TECHNICAL).
    50- and 100-day averages are simple averages of the deck's closes (from 2 Jan 2025, so they start in March
    and May 2025); the 200-day average is the KAIROS one. A "Backtest" switch in the same pop-up shows KAIROS vs
    the S&P 500 (with dividends), growth of 100 since Feb 1999 (log scale), for 4 periods (full, 1999-2012,
-   2013-now, this year), the big falls shaded, and a table (total, a year, Sharpe, worst fall). The
+   2013-now, this year), the big falls shaded, and a table (total, a year, Sharpe, Calmar, worst fall). A
+   "By year" button shows each calendar year (1999 from 1 Feb, this year to the deck date): a bar chart of the
+   returns and a table (return, difference, worst fall, Sharpe and Calmar of each), newest first, years when the
+   S&P 500 fell shaded, and one summary line counted from the rows. The
    "Track record" panel shows the full-period chart above its tables. The PDF prints the clean
    view, plus an appendix page with the trade rules and the track record.
 
@@ -118,6 +121,11 @@ The backtest comes from the KAIROS code too (`kairos_backtest.py`, read only): `
 with the same end date as `kairos_us.json`, total return, Sharpe and worst fall of KAIROS and the S&P 500 must
 equal the file's first period within 0.001, or no chart is shown (the build prints both numbers).
 The series are then cut at the deck date. The PDF appendix has no backtest chart: there is no room on that page.
+Sharpe is always the KAIROS `stats()` one: return above cash (T-bills) ÷ volatility; "–" when KAIROS held only
+cash all year (2008: 0 ÷ 0). Calmar = return a year ÷ |worst fall|: over more than 250 days the return a year is
+`main()`'s expression; for a calendar year, and for about one year (225-250 days: this year), it is the return itself;
+shorter periods (a fall, a rebound) and periods with no fall show "–". The Track record table gets the same
+Calmar for the `kairos_us.json` periods (same series and end date as the proof).
 The cash check is on the first trading day of the month (as in the KAIROS code); the deck names the month.
 
 The build also fails if the page has a script error (then no slide shows), if the nutshell table is taller than its card, if two YTD labels overlap,

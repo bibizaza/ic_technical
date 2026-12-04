@@ -209,9 +209,14 @@ body.pdfview .klink{display:none}
 .kta .rd .dot{width:9px;height:9px;border-radius:50%;flex:none}
 .kta .ktv{flex:1;min-height:0;display:flex;flex-direction:column}.kta .kvs{margin-top:10px}.kta .kvs .tg{font-size:14px;padding:6px 16px}
 .kta .tg:disabled{opacity:.45;cursor:default}.kta .kbt{flex:none;margin-top:6px}
+.kta .ktv.by .kbx{flex:0 0 190px;min-height:150px}.kta .ktv.by .kbt{flex:1;min-height:0;overflow:auto}
+.kta .kys{font-size:14px;color:var(--text);margin:8px 0 2px;font-weight:600}
+.kx table.yr thead{position:sticky;top:0;background:#fff;z-index:1}.kx table.yr tr.dy td{background:rgba(167,73,80,.06)}
+.kx table.yr th.g{text-align:center;border-bottom:1px solid var(--line)}.kx table.yr td.up{color:#287451}.kx table.yr td.dn{color:#a74950}
 .kta .kbx{position:relative;flex:1.7;min-height:200px}.kta .kbl{position:relative;flex:1;min-height:130px;margin-top:6px}
 .dt .kx table{table-layout:auto}.dt .kx td:first-child,.dt .kx th:first-child{width:auto}
 .kx table.per td:first-child{white-space:normal;min-width:11em;padding-right:1.2em}
+#ap_kairos .kx table.per td,#ap_kairos .kx table.per th{padding-left:.3em;padding-right:.3em;font-size:.9em}#ap_kairos .kx table.per td:first-child{white-space:normal;min-width:14.5em;padding-left:0;line-height:1.05}#ap_kairos .kx table.per+.nt{margin-top:4px}#ap_kairos .kx table.per td{padding-top:1px;padding-bottom:1px}#ap_kairos .kx table.per th{white-space:normal;line-height:1.15;vertical-align:bottom}.kx table.per th.g{text-align:center;border-bottom:1px solid var(--line)}
 /* appendix: printed in the PDF only */
 .appx{display:none}body.pdfview .appx{display:block}
 /* appendix: two 11-column tables side by side, so a slightly smaller type and tighter cells */
@@ -579,8 +584,8 @@ function kPerfHTML(){const P=KA.perf,T=(KA.trades||[]).slice(-3),pp=x=>x==null?'
   <tr><td>Return</td><td class="${P.ytd_model>=0?'up':'dn'}"><em>${pp(P.ytd_model)}</em></td><td class="${P.ytd_spx>=0?'up':'dn'}"><em>${pp(P.ytd_spx)}</em></td></tr>
   <tr><td>Worst fall</td><td class="dn"><em>${pp(P.dd_model)}</em></td><td class="dn"><em>${pp(P.dd_spx)}</em></td></tr></table>`:'<p class="nt">No track record on or before this date.</p>';
  const lt=`<div><h6 style="margin-top:0">Last trades</h6>${T.map(t=>`<div>${wd(t.trade)} ${t.trade.slice(0,4)}: ${pc(t.frm)} → <em>${pc(t.to)}</em></div>`).join('')}</div>`;
- const per=(KA.periods||[]).length?`<h6>Backtest periods (KAIROS file of ${fmtD(KA.json_asof)})</h6><table class="per"><tr><th>Period</th><th>KAIROS total</th><th>Sharpe</th><th>Worst fall</th><th>S&amp;P 500 total</th><th>Sharpe</th><th>Worst fall</th></tr>`+
-  KA.periods.map(q=>`<tr><td>${q.window}</td><td>${pp(q.core_total)}</td><td>${sh(q.core_sharpe)}</td><td>${pp(q.core_dd)}</td><td>${pp(q.bh_total)}</td><td>${sh(q.bh_sharpe)}</td><td>${pp(q.bh_dd)}</td></tr>`).join('')+'</table>':'';
+ const per=(KA.periods||[]).length?`<h6>Backtest periods (KAIROS file of ${fmtD(KA.json_asof)})</h6><table class="per"><tr><th rowspan="2" style="vertical-align:bottom">Period</th><th colspan="4" class="g">KAIROS</th><th colspan="4" class="g">S&amp;P 500</th></tr><tr><th>Total</th><th>Sharpe</th><th>Calmar</th><th>Worst fall</th><th>Total</th><th>Sharpe</th><th>Calmar</th><th>Worst fall</th></tr>`+
+  KA.periods.map(q=>`<tr><td>${q.window}</td><td>${pp(q.core_total)}</td><td>${sh(q.core_sharpe)}</td><td>${sh(q.core_calmar)}</td><td>${pp(q.core_dd)}</td><td>${pp(q.bh_total)}</td><td>${sh(q.bh_sharpe)}</td><td>${sh(q.bh_calmar)}</td><td>${pp(q.bh_dd)}</td></tr>`).join('')+'</table>':'';
  return `<div class="two">${yr}${lt}</div>${per}<p class="nt">KAIROS = S&amp;P 500 with dividends and an ETF on T-Bills, 10 bp per trade. ${P&&P.file==='backtest'?`This year: backtest to ${fmtD(P.asof)}.`:`Track record: last KAIROS file on or before ${fmtD(KA.asof)}.`}</p>`}
 /* the three inputs: rule and history (panel on a tile click) */
 const KIN={dmas:{t:'Trend (DMAS)',f:'dmas',lines:[[45,'45: key on'],[30,'30: cash any day if earnings < 0']],y:[0,100],fmt:v=>String(Math.round(v)),
@@ -681,8 +686,31 @@ function ktBTCfg(key,fs){const B=KA.backtest,P=B.periods.find(q=>q.key===key),i0
     y:log?{type:'logarithmic',grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,autoSkip:false,callback:v=>{const m=v/Math.pow(10,Math.floor(Math.log10(v)+1e-9));return [1,2,5].some(q=>Math.abs(m-q)<1e-6)?v.toLocaleString('en-US'):null}}}
      :{grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,maxTicksLimit:6}}}},plugins:[falls]}}
 function ktBTTable(key){const P=KA.backtest.periods.find(q=>q.key===key),pp=x=>x==null?'–':sgn(x*100)+'%',sh=x=>x==null?'–':sgn(x,2);
- return `<table><tr><th>${P.label} · ${fmtD(P.start)} to ${fmtD(P.end)}</th><th>Total return</th><th>Return a year</th><th>Sharpe</th><th>Worst fall</th></tr>`+
-  [['KAIROS','core'],['S&amp;P 500','bh']].map(([n,k])=>`<tr><td>${n}</td><td class="${P[k+'_total']>=0?'up':'dn'}"><em>${pp(P[k+'_total'])}</em></td><td>${pp(P[k+'_cagr'])}</td><td>${sh(P[k+'_sharpe'])}</td><td class="dn">${pp(P[k+'_dd'])}</td></tr>`).join('')+'</table>'}
+ return `<table><tr><th>${P.label} · ${fmtD(P.start)} to ${fmtD(P.end)}</th><th>Total return</th><th>Return a year</th><th>Sharpe</th><th>Calmar</th><th>Worst fall</th></tr>`+
+  [['KAIROS','core'],['S&amp;P 500','bh']].map(([n,k])=>`<tr><td>${n}</td><td class="${P[k+'_total']>=0?'up':'dn'}"><em>${pp(P[k+'_total'])}</em></td><td>${pp(P[k+'_cagr'])}</td><td>${sh(P[k+'_sharpe'])}</td><td>${sh(P[k+'_calmar'])}</td><td class="dn">${pp(P[k+'_dd'])}</td></tr>`).join('')+'</table>'}
+/* By year: calendar-year returns, worst fall, Sharpe (KAIROS stats(): above cash) and Calmar (year return / |worst fall|),
+   all from kairos_backtest.py. The summary line is counted from the same rows. */
+function ktBYSummary(Y){const N=Y.length,beat=Y.filter(y=>y.core_total>y.bh_total).length,D=Y.filter(y=>y.bh_total<0),dk=D.filter(y=>y.core_total>y.bh_total).length;
+ return `KAIROS beat the S&amp;P 500 in ${beat} of ${N} years.`+(D.length?` In the ${D.length} years the S&amp;P 500 fell, KAIROS did better ${dk===D.length?'every time':`in ${dk}`}.`:'')}
+function ktYLab(y,k,n){return String(y.year)+(k===0&&y.start.slice(5)>'01-07'?` (from ${fmtD(y.start).replace(/ \d{4}$/,'')})`:'')+(k===n-1&&y.end.slice(5)<'12-24'?` (to ${fmtD(y.end).replace(/ \d{4}$/,'')})`:'')}
+function ktBYDraw(){const Y=KA.backtest.years,n=Y.length,pp=x=>x==null?'–':sgn(x*100)+'%',sh=x=>x==null?'–':sgn(x,2),f={size:12};
+ $('#ktlead').textContent=`Calendar years. Data to ${fmtD(Y[n-1].end)}.`;
+ ktb=new Chart($('#ktb'),{type:'bar',data:{labels:Y.map(y=>String(y.year)),datasets:[
+   {label:'KAIROS',data:Y.map(y=>y.core_total),backgroundColor:'#97752c',barPercentage:.9,categoryPercentage:.75},
+   {label:'S&P 500',data:Y.map(y=>y.bh_total),backgroundColor:'#303934',barPercentage:.9,categoryPercentage:.75}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:12,boxHeight:12,font:f}},
+    tooltip:{...TT,callbacks:{title:it=>ktYLab(Y[it[0].dataIndex],it[0].dataIndex,n),label:x=>` ${x.dataset.label}: ${pp(x.raw)}`}}},
+   scales:{x:{grid:{display:false},ticks:{font:f,autoSkip:false,maxRotation:0,callback:(v,k)=>k%2===0||k===n-1?"'"+String(Y[k].year).slice(2):null}},
+    y:{grid:{color:'#e4e8e1'},border:{display:false},ticks:{font:f,maxTicksLimit:6,callback:v=>Math.round(v*100)+'%'}}}}});
+ const rows=[...Y.keys()].reverse().map(k=>{const y=Y[k],d=y.core_total-y.bh_total;
+  return `<tr class="${y.bh_total<0?'dy':''}"><td>${ktYLab(y,k,n)}</td><td><em>${pp(y.core_total)}</em></td><td>${pp(y.bh_total)}</td><td class="${d>0?'up':d<0?'dn':''}">${sgn(d*100)} pp</td>`+
+   `<td>${pp(y.core_dd)}</td><td>${pp(y.bh_dd)}</td><td>${sh(y.core_sharpe)}</td><td>${sh(y.bh_sharpe)}</td><td>${sh(y.core_calmar)}</td><td>${sh(y.bh_calmar)}</td></tr>`}).join('');
+ $('#ktbt').innerHTML=`<p class="kys">${ktBYSummary(Y)}</p><table class="yr"><thead><tr><th></th><th class="g" colspan="3">Return</th><th class="g" colspan="2">Worst fall</th><th class="g" colspan="2">Sharpe</th><th class="g" colspan="2">Calmar</th></tr>
+  <tr><th>Year</th><th>KAIROS</th><th>S&amp;P 500</th><th>Difference</th><th>KAIROS</th><th>S&amp;P 500</th><th>KAIROS</th><th>S&amp;P 500</th><th>KAIROS</th><th>S&amp;P 500</th></tr></thead><tbody>${rows}</tbody></table>`;
+ const cashY=Y.filter(y=>y.core_all_cash&&y.core_sharpe==null).map(y=>y.year);
+ $('#ktbn').innerHTML='Calmar = return a year ÷ worst fall. Sharpe = return above T-bills ÷ volatility. Backtest, not live results. Shaded rows: years the S&amp;P 500 fell.'+
+  (cashY.length?` KAIROS Sharpe “–” in ${cashY.join(', ')}: in T-bills the whole year, so no return above T-bills.`:'')}
 function openKT(view){if(view)KTS.view=view;if(!KBT())KTS.view='ta';
  $('#dbody').innerHTML=`<div class="dt kta"><div class="hd"><span class="tag">KAIROS · S&amp;P 500</span><h3 id="ktt"></h3><p class="lead" id="ktlead"></p></div>
   <div class="tools kvs"><button class="tg" data-v="ta">Technical analysis</button><button class="tg" data-v="bt"${KBT()?'':` disabled title="No backtest: ${(KA.backtest||{}).why||'no data'}"`}>Backtest</button></div>
@@ -709,12 +737,14 @@ function ktView(){kkill();document.querySelectorAll('#dbody .tg[data-v]').forEac
  ktDraw()}
 function ktBTView(){const B=KA.backtest;
  $('#ktt').innerHTML='KAIROS vs S&amp;P 500: backtest';
- $('#ktv').innerHTML=`<div class="tools"><span class="lab">Period</span>${B.periods.map(q=>`<button class="tg" data-p="${q.key}">${q.label}</button>`).join('')}</div>
-  <div class="kbx"><canvas id="ktb"></canvas></div><div class="kx kbt" id="ktbt"></div><p class="note">${KBTNOTE}</p>`;
+ $('#ktv').innerHTML=`<div class="tools"><span class="lab">Period</span>${B.periods.map(q=>`<button class="tg" data-p="${q.key}">${q.label}</button>`).join('')}${(B.years||[]).length?'<button class="tg" data-p="By year">By year</button>':''}</div>
+  <div class="kbx"><canvas id="ktb"></canvas></div><div class="kx kbt" id="ktbt"></div><p class="note" id="ktbn">${KBTNOTE}</p>`;
  document.querySelectorAll('#dbody .tg[data-p]').forEach(b=>b.onclick=()=>{if(KTS.per===b.dataset.p)return;KTS.per=b.dataset.p;ktBTDraw()});
  ktBTDraw()}
-function ktBTDraw(){if(ktb){ktb.destroy();ktb=null}const P=KA.backtest.periods.find(q=>q.key===KTS.per);
+function ktBTDraw(){if(ktb){ktb.destroy();ktb=null}
  document.querySelectorAll('#dbody .tg[data-p]').forEach(b=>b.classList.toggle('on',KTS.per===b.dataset.p));
+ const by=KTS.per==='By year'&&(KA.backtest.years||[]).length;$('#ktv').classList.toggle('by',!!by);
+ if(by)return ktBYDraw();$('#ktbn').innerHTML=KBTNOTE;const P=KA.backtest.periods.find(q=>q.key===KTS.per);
  $('#ktlead').textContent=`Growth of 100${(KA.backtest.dates.indexOf(P.end)-KA.backtest.dates.indexOf(P.start))/252>=1.5?', log scale':''}. Data to ${fmtD(P.end)}.`;
  ktb=new Chart($('#ktb'),ktBTCfg(KTS.per,13));$('#ktbt').innerHTML=ktBTTable(KTS.per)}
 function kairosSlide(){const n=KA.now,a=n.held,M=kmove(),tIn=n.dmas>=45,eIn=n.rev_z>=0,sig=n.sigma21;

@@ -626,10 +626,63 @@ def test_kairos_backtest_proof_with_the_real_kairos_code():
     if not K.KAIROS_CODE.exists() or not f.exists():
         pytest.skip("no KAIROS code folder or no kairos_us.json")
     j = json.loads(f.read_text())
-    got, ref = K._backtest_code(K.KAIROS_CODE, j["asof"], j["asof"])["proof"], j["periods"][0]
+    ref = j["periods"][0]
+    b = K._backtest_code(K.KAIROS_CODE, j["asof"], j["asof"])
+    got = b["proof"]
     assert got["end"] == j["asof"]
     for k in ("core_total", "core_sharpe", "core_dd", "bh_total", "bh_sharpe", "bh_dd"):
         assert abs(got[k] - ref[k]) < .001, k
+    # By year: one row per calendar year; the yearly returns compound to the full total
+    full = next(q for q in b["periods"] if q["key"] == "Full")
+    Y = b["years"]
+    assert [y["year"] for y in Y] == list(range(int(full["start"][:4]), int(full["end"][:4]) + 1))
+    assert Y[0]["start"] == full["start"] and Y[-1]["end"] == full["end"]
+    for nm in ("core", "bh"):
+        g = 1.0
+        for y in Y:
+            g *= 1 + y[f"{nm}_total"]
+        assert abs(g - 1 - full[f"{nm}_total"]) < .001, nm
+        # Calmar of the full period: return a year / |worst fall|, same in the Backtest table and the KAIROS file table
+        assert abs(full[f"{nm}_calmar"] - full[f"{nm}_cagr"] / abs(full[f"{nm}_dd"])) < 1e-12
+        assert abs(b["windows"][0][f"{nm}_calmar"] - full[f"{nm}_calmar"]) < .001
+
+
+def test_kairos_calmar_rule():
+    """Calmar = return a year / |worst fall|. Over 250 days: main()'s return a year; about one year (225-250 days,
+    a calendar year): the return itself; shorter: none. None when there was no fall."""
+    from html_deck.kairos_backtest import calmar
+    assert abs(calmar(12.577, 7002, -.2005) - ((13.577 ** (252 / 7002) - 1) / .2005)) < 1e-12
+    assert abs(calmar(.0683, 230, -.0947) - .0683 / .0947) < 1e-12
+    assert calmar(.0159, 253, -.0077) == ((1.0159 ** (252 / 253) - 1) / .0077)
+    assert calmar(.21, 110, -.05) is None and calmar(.05, 240, 0.0) is None and calmar(.05, 240, float("nan")) is None
+
+
+def test_kairos_calmar_added_to_the_kairos_file_periods(tmp_path, monkeypatch):
+    import json
+    import html_deck.kairos_data as K
+    d = _kairos_dir(tmp_path)
+    j = json.loads((d / "kairos_us.json").read_text())
+    j["periods"] = [{"window": "Full 1999-02 → 2026-12-02", "core_total": 12.577, "core_sharpe": .704, "core_dd": -.2005,
+                     "bh_total": 8.438, "bh_sharpe": .413, "bh_dd": -.5525},
+                    {"window": "COVID fall", "core_total": -.089, "core_sharpe": None, "core_dd": -.115,
+                     "bh_total": -.338, "bh_sharpe": None, "bh_dd": -.338}]
+    j["asof"] = "2026-12-02"
+    (d / "kairos_us.json").write_text(json.dumps(j))
+    b = _bt()
+    b["windows"] = [{"window": "Full 1999-02 → 2026-12-02", "core_calmar": .491, "bh_calmar": .152},
+                    {"window": "COVID fall", "core_calmar": None, "bh_calmar": None}]
+    monkeypatch.setattr(K, "_backtest_code", lambda code_dir, end, day: b)
+    P = K.kairos(d, "2026-12-01", code_dir=tmp_path)["periods"]
+    assert (P[0]["core_calmar"], P[0]["bh_calmar"]) == (.491, .152) and P[1]["core_calmar"] is None
+
+
+def test_kairos_by_year_view_and_calmar_columns():
+    from html_deck.build import HERE
+    t = (HERE / "template.html").read_text()
+    for k in ('data-p="By year"', "function ktBYDraw", "function ktBYSummary", "` (from ${fmtD(y.start)", "` (to ${fmtD(y.end)", "type:'bar'", 'class="yr"', "tr.dy",
+              "Calmar = return a year ÷ worst fall. Sharpe = return above T-bills ÷ volatility. Backtest, not live results.",
+              "<th>Calmar</th>", "${sh(q.core_calmar)}", "${sh(q.bh_calmar)}"):
+        assert k in t, k
 
 
 def test_kairos_backtest_view_and_build_fails_on_script_errors():
