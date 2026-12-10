@@ -40,6 +40,7 @@ MASTER_PATH = MASTER                                       # --master (tests onl
 MAIL_ENV = Path.home() / '.config/kairos/mail.env'
 KEYCHAIN_ITEM = 'quasar-gmail-app'
 DEADLINE_HOUR, WAIT_SECONDS = 10, 600
+RETRY_TRIES, RETRY_SECONDS = 12, 150                       # file read and email: up to 30 min of retries
 
 # store series -> master column, and the largest relative gap allowed on days both have
 TAIL = {'BBG_SPX': 'SPX Index', 'FRED_VIXCLS': 'VIX Index',
@@ -111,8 +112,28 @@ def check_join(name: str, stored: pd.Series, tail: pd.Series, n: int = 20) -> li
     return out
 
 
+def retry(fn, what: str, tries: int | None = None, pause: float | None = None,
+          errors: tuple = (OSError,), never: tuple = ()):
+    """Call fn(); on a passing error wait and try again. Raise the last error when all tries fail.
+    Why: 3 runs in Dec 2026 failed on a Dropbox lock of master_data.csv (Errno 11) and on no network after wake."""
+    tries = RETRY_TRIES if tries is None else tries
+    pause = RETRY_SECONDS if pause is None else pause
+    for k in range(1, tries + 1):
+        try:
+            return fn()
+        except never:
+            raise
+        except errors as e:
+            if k == tries:
+                raise
+            print(f'{datetime.now():%H:%M} {what} failed ({type(e).__name__}: {e}); try {k + 1} of {tries} '
+                  f'in {pause:.0f} s', flush=True)
+            time.sleep(pause)
+
+
 def read_master() -> pd.DataFrame:
-    return pd.read_csv(MASTER_PATH, index_col='date', parse_dates=True, low_memory=False)
+    return retry(lambda: pd.read_csv(MASTER_PATH, index_col='date', parse_dates=True, low_memory=False),
+                 'reading master_data.csv')
 
 
 def load_tails(master: pd.DataFrame) -> tuple[dict, list[str]]:
@@ -178,10 +199,13 @@ def send(subject: str, html: str, png: Path | None) -> None:
         img = MIMEImage(png.read_bytes(), 'png')
         img.add_header('Content-Disposition', 'attachment', filename=png.name)
         msg.attach(img)
-    with smtplib.SMTP('smtp.gmail.com', 587, timeout=30) as s:
-        s.starttls(context=ssl.create_default_context())
-        s.login(frm, pw)
-        s.send_message(msg)
+    def once():
+        with smtplib.SMTP('smtp.gmail.com', 587, timeout=30) as s:
+            s.starttls(context=ssl.create_default_context())
+            s.login(frm, pw)
+            s.send_message(msg)
+    retry(once, 'sending the email', errors=(OSError, smtplib.SMTPException),
+          never=(smtplib.SMTPAuthenticationError,))    # a wrong password does not heal by waiting
 
 
 def append_history(D: dict) -> None:

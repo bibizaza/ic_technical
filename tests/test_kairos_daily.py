@@ -83,3 +83,59 @@ def test_eps_is_checked_on_changes_not_levels():
 def test_plain_text_copy():
     t = daily.html_to_text('<div>HOLD</div><div>50% <b>S&amp;P</b></div>')
     assert t.splitlines() == ['HOLD', '50% S&P']
+
+
+def test_retry_heals_a_passing_error(monkeypatch):
+    monkeypatch.setattr(daily.time, 'sleep', lambda s: None)
+    calls = []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise OSError(11, 'Resource deadlock avoided')       # the Dropbox lock of 9-10 Dec 2026
+        return 'ok'
+    assert daily.retry(flaky, 'test', tries=5, pause=0) == 'ok'
+    assert len(calls) == 3
+
+
+def test_retry_gives_up_and_raises(monkeypatch):
+    monkeypatch.setattr(daily.time, 'sleep', lambda s: None)
+    calls = []
+
+    def dead():
+        calls.append(1)
+        raise OSError(8, 'nodename nor servname provided')
+    with pytest.raises(OSError):
+        daily.retry(dead, 'test', tries=4, pause=0)
+    assert len(calls) == 4
+
+
+def test_retry_does_not_repeat_a_wrong_password(monkeypatch):
+    import smtplib
+    monkeypatch.setattr(daily.time, 'sleep', lambda s: None)
+    calls = []
+
+    def bad_login():
+        calls.append(1)
+        raise smtplib.SMTPAuthenticationError(535, b'bad')
+    with pytest.raises(smtplib.SMTPAuthenticationError):
+        daily.retry(bad_login, 'test', tries=5, pause=0, errors=(OSError, smtplib.SMTPException),
+                    never=(smtplib.SMTPAuthenticationError,))
+    assert len(calls) == 1
+
+
+def test_read_master_retries_the_dropbox_lock(monkeypatch, tmp_path):
+    monkeypatch.setattr(daily.time, 'sleep', lambda s: None)
+    real = pd.read_csv
+    n = {'k': 0}
+
+    def locked_once(*a, **k):
+        n['k'] += 1
+        if n['k'] == 1:
+            raise OSError(11, 'Resource deadlock avoided')
+        return real(*a, **k)
+    p = tmp_path / 'm.csv'
+    _master(pd.Timestamp('2026-12-09')).to_csv(p)
+    monkeypatch.setattr(daily, 'MASTER_PATH', p)
+    monkeypatch.setattr(daily.pd, 'read_csv', locked_once)
+    assert len(daily.read_master()) == 1 and n['k'] == 2
