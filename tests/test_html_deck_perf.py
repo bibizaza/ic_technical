@@ -694,7 +694,7 @@ def test_kairos_chart_popup_layout():
     for k in (".drawer:has(.kta){width:min(92vw,1320px);height:min(90vh,1000px);padding:32px}", ".kta{gap:24px;overflow-y:auto",
               "const KRNG=['3M','6M','YTD','All']", 'data-r="${r}"', '<div class="seg">', 'class="tg kcp"', '<aside class="ksr"><h6>Signals</h6>',
               "@media (max-width:1000px){.kta .ktg{grid-template-columns:minmax(0,1fr)}", "id:'kcross'", "id:'kttags'", "external:ktTip",
-              "y:{position:'right'", "plugins:[ktTags,kcross]", "plugins:[falls,ktTags,kcross]", "chip(P[L]/P[L-1]-1,'1 day')", "'YTD'):''",
+              "y:{position:'right'", "plugins:[ktTags,kcross]", "plugins:[falls,ktTags,kcross]", "chip(P[L]/P[L-1]-1,'1 day')", "'YTD, price'):''", "S&amp;P 500 (with dividends)", "S&amp;P 500 with dividends (KAIROS too).", "const KTYC=", "beforeDraw(ch){ch.$tags=ktTagPos(ch)}",
               "b:up?'Above':'Below'", "b:'Overbought'", "b:'Oversold'", "b:'Neutral'", "b:up?'Improving':'Fading'", '<div class="kys" id="ktys">'):
         assert k in t, k
     assert "TT," not in t.split("function ktSig")[1].split("function kairosSlide")[0]    # no dark tooltip left in the pop-up
