@@ -64,3 +64,10 @@ File layout inside `daily.py`, the HTML of the email, log paths.
 - Research runs are unchanged: `data.LIVE_TAIL` is empty unless `daily.py` fills it; `core_slide_data.main()` gives the same files as before plus a `perf` field.
 - First check on the first real run: the PC's `SPX_BEST_EPS_1FY/2FY` must match the stored hand export on 2026-11-17..20 (limit 0.5%), else the email says NO SIGNAL.
 - 2026-12-01, first real run: NO SIGNAL. The PC's `SPX_BEST_EPS_1FY` is 2.2% below the hand export (355.25 vs 363.41 on 2026-11-17); `2FY` matches to 0.1%, and daily changes agree. Fix (commit 9560478): EPS joined by ratio on the last common day, checked on changes (limit 0.3%), and a fiscal-year roll after the stored history gives NO SIGNAL until the user downloads EPS again. Open: find the Bloomberg setting that makes 1FY equal to the chart export.
+
+## Move to the intern PC (user decision, 2026-12-14)
+
+- Why: the Mac job read `master_data.csv` through Dropbox. Runs on 2, 9, 10 and 11 Dec failed: the Mac slept, and a cloud-only file cannot be downloaded by a background launchd job (`Errno 11 Resource deadlock avoided`). A retry (bd722b3) did not help.
+- Now: the PC job (`tactical_equity_spx/tools/run_daily_pc.py`, PR #8) runs KAIROS right after the pull, through `tools/kairos_step.py`. KAIROS reads paths, mail and EODHD key from settings (f63eec5); the Mac paths stay the defaults.
+- Setup steps: `docs/kairos_pc_setup.md`. The Mac job `ch.herculis.kairos.daily` stays on until the PC sends a good email; then it is turned off.
+- No rule, threshold or layer of the gauge changes (spec 11e lock).
