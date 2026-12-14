@@ -1,10 +1,14 @@
 """Offline market-store inputs on the S&P trading calendar."""
 from pathlib import Path
+import os
 import sys
 
 import pandas as pd
 
-STORE = Path('/Users/larazanella/Library/CloudStorage/Dropbox/Tools_In_Construction/data/market_store')
+# Tools_In_Construction folder in Dropbox. The Mac path is the default; the intern PC sets KAIROS_DROPBOX.
+DROPBOX = Path(os.environ.get('KAIROS_DROPBOX') or
+               '/Users/larazanella/Library/CloudStorage/Dropbox/Tools_In_Construction')
+STORE = DROPBOX / 'data' / 'market_store'
 
 # KAIROS daily run (design 2026-11-30): new days from the HTEI master file, joined in memory after the
 # stored history. Empty for research runs, so research results do not change.

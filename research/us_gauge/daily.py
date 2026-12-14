@@ -33,9 +33,9 @@ from research.us_gauge.revisions import detect_rolls
 from research.us_gauge.kairos_email import build_email
 
 ROOT = Path(__file__).resolve().parents[2]
-DROPBOX = Path('/Users/larazanella/Library/CloudStorage/Dropbox/Tools_In_Construction')
-MASTER = DROPBOX / 'Optima/tools/factors/master_data.csv'
-OUT = DROPBOX / 'kairos/daily'
+DROPBOX = DATA.DROPBOX                                     # KAIROS_DROPBOX on the intern PC, else the Mac path
+MASTER = Path(os.environ.get('KAIROS_MASTER_CSV') or DROPBOX / 'Optima/tools/factors/master_data.csv')
+OUT = DROPBOX / 'kairos' / 'daily'
 MASTER_PATH = MASTER                                       # --master (tests only) points elsewhere
 MAIL_ENV = Path.home() / '.config/kairos/mail.env'
 KEYCHAIN_ITEM = 'quasar-gmail-app'
@@ -170,6 +170,12 @@ def render_png(html: Path, png: Path) -> None:
 
 
 def mail_settings() -> tuple[str, list[str], str]:
+    """Intern PC: SMTP_USER / SMTP_PASS / RECIPIENT from its .env (as the old HTEI email).
+    Mac: ~/.config/kairos/mail.env and the Keychain."""
+    e = os.environ
+    if e.get('SMTP_USER') and e.get('SMTP_PASS') and e.get('RECIPIENT'):
+        return (e['SMTP_USER'].strip(), [t.strip() for t in e['RECIPIENT'].split(',') if t.strip()],
+                e['SMTP_PASS'].strip())
     env = dict(l.split('=', 1) for l in MAIL_ENV.read_text().splitlines() if '=' in l and not l.startswith('#'))
     pw = os.environ.get('KAIROS_GMAIL_APP_PASSWORD') or subprocess.run(
         ['security', 'find-generic-password', '-s', KEYCHAIN_ITEM, '-w'], capture_output=True, text=True, timeout=10).stdout.strip()
@@ -297,6 +303,9 @@ def main():
     ap.add_argument('--no-email', action='store_true')
     ap.add_argument('--master', help='another master file (tests only; implies --test)')
     a = ap.parse_args()
+    for stream in (sys.stdout, sys.stderr):                # Windows console (intern PC): print → and · safely
+        if (getattr(stream, 'encoding', '') or '').lower() != 'utf-8' and hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     global MASTER_PATH
     if a.master:
         MASTER_PATH, a.test = Path(a.master), True

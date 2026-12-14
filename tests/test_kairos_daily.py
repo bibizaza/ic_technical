@@ -139,3 +139,27 @@ def test_read_master_retries_the_dropbox_lock(monkeypatch, tmp_path):
     monkeypatch.setattr(daily, 'MASTER_PATH', p)
     monkeypatch.setattr(daily.pd, 'read_csv', locked_once)
     assert len(daily.read_master()) == 1 and n['k'] == 2
+
+
+def test_pc_mail_settings_come_from_the_env(monkeypatch):
+    monkeypatch.setenv('SMTP_USER', 'sender@example.com')
+    monkeypatch.setenv('SMTP_PASS', 'app-pw')
+    monkeypatch.setenv('RECIPIENT', 'a@example.com, b@example.com')
+    assert daily.mail_settings() == ('sender@example.com', ['a@example.com', 'b@example.com'], 'app-pw')
+
+
+def test_eodhd_key_from_the_env(monkeypatch):
+    from research.us_gauge import refresh_canary
+    monkeypatch.setenv('EODHD_API_KEY', 'k123')
+    assert refresh_canary.eodhd_key() == 'k123'
+
+
+def test_paths_follow_kairos_dropbox_and_master(tmp_path):
+    import os, subprocess, sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ, KAIROS_DROPBOX=str(tmp_path), KAIROS_MASTER_CSV=str(tmp_path / 'm.csv'), PYTHONPATH=str(root))
+    code = ('from research.us_gauge import daily, data;'
+            'print(data.STORE); print(daily.MASTER); print(daily.OUT)')
+    out = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True, text=True, check=True).stdout.split('\n')
+    assert out[:3] == [str(tmp_path / 'data' / 'market_store'), str(tmp_path / 'm.csv'), str(tmp_path / 'kairos' / 'daily')]
