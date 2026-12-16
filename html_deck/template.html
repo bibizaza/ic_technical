@@ -865,7 +865,7 @@ function kairosSlide(){const n=KA.now,a=n.held,M=kmove(),tIn=n.dmas>=45,eIn=n.re
  <div class="kb">
   <div class="kl">
    <div class="gl kdec ck" onclick="openK('trade')" title="Click: what would make us trade"><span class="kdraft">DRAFT · for discussion</span>
-    <div class="kal">${kring(a)}<div class="kleg"><div><i style="background:#a58b4e"></i><span>S&amp;P 500</span><b>${pc(a)}</b></div><div><i style="background:#dfe3da"></i><span>T-bills</span><b>${pc(1-a)}</b></div></div></div>
+    <div class="kal">${kring(a)}<div class="kleg"><div><i style="background:#a58b4e"></i><span>S&amp;P 500</span><b>${pc(a)}</b></div><div><i style="background:#dfe3da"></i><span>ETF on T-bills</span><b>${pc(1-a)}</b></div></div></div>
     <div class="klast">${M.line}</div></div>
    ${tile('dmas','Trend','moving averages + 3–12-month momentum',String(n.dmas),tIn?'ON':'OFF',tIn?KG:KR,kbar(n.dmas,0,100,tIn?KG:KR,45,'45'))}
    ${tile('rev','Earnings','3-month revisions vs 5-year average',sgn(n.rev_z)+'σ',eIn?'ON':'OFF',eIn?KG:KR,kbar(n.rev_z,-3,3,eIn?KG:KR,0,'0'))}
