@@ -945,8 +945,8 @@ function midasSlide(){const n=MI.now,L=n.position==='LONG',zl=MI.z_limit,P=MI.pe
  <div class="kb">
   <div class="kl">
    <div class="gl kdec"><span class="kdraft">DRAFT · for discussion</span>
-    <div class="mpos"><div class="mbig" style="color:${L?KG:KR}">${L?'LONG':'CASH'}</div><div class="kleg"><div><i style="background:#c9a646"></i><span>Gold</span><b>${L?'10%':'0%'}</b></div><div><i style="background:#dfe3da"></i><span>Cash</span><b>${L?'0%':'10%'}</b></div></div></div>
-    <div class="klast">Gold sleeve of 10%: all in gold or all in cash. ${lt?`${lt.to} since ${wd(lt.date)} ${lt.date.slice(0,4)}.`:''}</div></div>
+    <div class="mpos"><div class="mbig" style="color:${L?KG:KR}">${L?'LONG':'CASH'}</div><div class="kleg"><div><span>Since</span><b>${lt?fmtD(lt.date):"–"}</b></div><div><span>Weight</span><b>by mandate</b></div></div></div>
+    <div class="klast">MIDAS says only long or cash. It sets no weight: each mandate sets its own gold weight.</div></div>
    ${tile('Signal (z-score)',`the rule: hold gold while z ≤ ${zl.toFixed(1)}`,sgn(n.z,2),L?'LONG':'CASH',L?KG:KR,kbar(n.z,-3,4,L?KG:KR,zl,zl.toFixed(1)))}
    ${tile('Fair value','context only · vs the model fair value',n.dev==null?'–':sgn(n.dev,1)+'%',n.fv_status||'',dc,kbar(n.dev??0,-30,30,dc,0,'0'))}
    ${tile('Trend (MARS)','context only · 0 to 100',n.mars==null?'–':String(Math.round(n.mars)),n.mars_grade?'GRADE '+n.mars_grade:'',mc,kbar(n.mars??0,0,100,mc,50,'50'))}
@@ -956,7 +956,7 @@ function midasSlide(){const n=MI.now,L=n.position==='LONG',zl=MI.z_limit,P=MI.pe
    <div class="gl kch" style="flex:none;height:calc(var(--u)*150)"><div class="klg"><span><i style="background:#c9a64680;height:calc(var(--u)*9)"></i>MIDAS in gold · now <b>${L?'LONG':'CASH'}</b></span><span class="mtr">This year: MIDAS <b>${p1(P.this_year.midas.total)}</b> · gold <b>${p1(P.this_year.gold.total)}</b></span></div><div class="chartbox"><canvas id="mw"></canvas></div></div>
   </div>
  </div>
- <p class="src">Source: Bloomberg, Herculis Partners (MIDAS). Data to ${fmtD(MI.asof)}. Rule: hold gold while z ≤ ${zl.toFixed(1)}, else cash; fair value, trend and bubble (LPPLS: ${(n.bubble||'–').toLowerCase()}) are context only. Track record: 100% of the sleeve, ${P.cost_bps} bp per trade, cash at 0%; since ${P.since_year} MIDAS ${p1(P.since.midas.total)}, gold ${p1(P.since.gold.total)} (${P.window_note}). Model signal for discussion, not advice.</p>`,'',[String(++pgT),'Gold gauge (MIDAS)','#nav2']);
+ <p class="src">Source: Bloomberg, Herculis Partners (MIDAS). Data to ${fmtD(MI.asof)}. Rule: hold gold while z ≤ ${zl.toFixed(1)}, else cash; fair value, trend and bubble (LPPLS: ${(n.bubble||'–').toLowerCase()}) are context only. Track record: all in gold when long, all in cash (0%) when cash, ${P.cost_bps} bp per trade; since ${P.since_year} MIDAS ${p1(P.since.midas.total)}, gold ${p1(P.since.gold.total)} (${P.window_note}). Model signal for discussion, not advice.</p>`,'',[String(++pgT),'Gold gauge (MIDAS)','#nav2']);
  const tr={};T.forEach(t=>tr[t.date]=t);
  const xs={grid:{display:false},ticks:{autoSkip:false,maxRotation:0,callback:(v,k)=>qtr(d)(k)}};
  mk($('#mpx'),{type:'line',data:{labels:d,datasets:[
