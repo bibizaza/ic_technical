@@ -140,7 +140,7 @@ No name is ever cut ("…"): on each slide the name column is measured in the br
 its longest name (any font, any size). The build fails if a name or a table value does not fit
 its cell at 1280x720, 1440x900, full screen or in the PDF (`check_names` in `build.py`).
 
-The PDF prints the 15 pages as they open (local currency), then two appendix pages: the equity returns in EUR and CHF, and the KAIROS details.
+The PDF prints the 15 pages as they open (local currency), then two appendix pages: the equity returns in EUR and CHF, and the KAIROS details. The MIDAS gold slide comes after KAIROS.
 
 MTD, 3Y and 5Y are not in the pptx. They use the same rules as its 12M and YTD
 (`extras()` in `perf_data.py`). Names with a short history (Swiss rates, some coins)
@@ -152,6 +152,25 @@ the spot return (XAU, XAG) before it. The spot prices are in `assets/metal_spot_
 (2016-2024, daily closes from the gold_positioning project's EODHD files). These cells show a `*`.
 That file stays local (not in git). Without it, gold and silver 3Y / 5Y show "–".
 The real fix is a gold and silver series with a long history in the Bloomberg pull.
+
+## Big moves (name pop-up)
+
+The name pop-up has a switch: Price | Big moves. Big moves marks the days when the move was
+more than 2 times the normal daily move, and shows a bar for each day's z-score.
+z = the day's change (log return, or yield change in bp) ÷ the volatility of the previous
+252 own trading days (`move_z` in `perf_data.py`). A day that repeats the last price
+(weekend, holiday) is not a trading day: it is left out. The price file has no volume and
+no flows, so this is a price-only measure.
+
+## MIDAS gold gauge (slide after KAIROS)
+
+Read only from `gold_positioning/outputs/midas_daily_history.csv` (`MIDAS_DIR`, default
+`/Users/larazanella/GitHub/Projects/gold_positioning`). The build never runs MIDAS.
+Live rule: hold gold while z <= 2.0, else cash (10/0). Fair value and trend (MARS) are
+context only. Track record with the MIDAS factsheet library (`scripts/_factsheet_lib.py`,
+loaded from its file): 100% of the sleeve, 10 bp per trade, cash at 0%. When the history ends
+more than 3 days before the deck date, the slide says "not updated for N days" and the
+build prints a warning. To update it, run the MIDAS daily job (it needs Bloomberg).
 
 ## Stale prices
 

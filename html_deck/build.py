@@ -281,6 +281,18 @@ def kairos_gauge(folder: Path, asof: str) -> dict:
         return {"error": f"{type(e).__name__}: {e}"}
 
 
+def midas_gauge(root: Path, asof: str) -> dict:
+    """The MIDAS gold slide data (read only from gold_positioning/outputs). A failure shows on the slide."""
+    from html_deck.midas_data import midas_gold
+
+    if not (root / "outputs" / "midas_daily_history.csv").exists():
+        return {"error": f"midas_daily_history.csv not found in {root / 'outputs'}"}
+    try:
+        return midas_gold(root, asof)
+    except Exception as e:  # noqa: BLE001 - surface, do not hide
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
 def default_asof(csv: Path, today: date | None = None) -> date:
     """Last price date before today. Today's row is skipped: during the day it holds
     intraday prices with blanks, and the pptx uses the previous close."""
@@ -316,6 +328,8 @@ def main(argv=None) -> int:
         data["tech"] = technical(dropbox / "history.json", data["asof"] or asof.isoformat(), xlsx, excel)
         data["kairos"] = kairos_gauge(Path(os.environ.get("KAIROS_DIR", dropbox.parent / "kairos/daily")),
                                       data["asof"] or asof.isoformat())
+        from html_deck.midas_data import DEFAULT_ROOT
+        data["midas"] = midas_gauge(Path(os.environ.get("MIDAS_DIR", DEFAULT_ROOT)), data["asof"] or asof.isoformat())
     finally:
         Path(excel).unlink(missing_ok=True)
 
@@ -328,6 +342,12 @@ def main(argv=None) -> int:
         print(f"ERROR KAIROS: {data['kairos']['error']}")
     elif data["kairos"]["asof"] != (data["asof"] or asof.isoformat()):
         print(f"WARNING: KAIROS has no signal on {data['asof']}; the slide shows {data['kairos']['asof']}")
+    if data["midas"].get("error"):
+        failed.append("MIDAS")
+        print(f"ERROR MIDAS: {data['midas']['error']}")
+    elif data["midas"]["stale_days"] > 3:
+        print(f"WARNING: MIDAS gold data ends {data['midas']['asof']}, {data['midas']['stale_days']} days before the deck date; "
+              "the slide says so. Run the MIDAS daily job to update it.")
     if not data["kairos"].get("error"):
         I = data["kairos"]["inputs"]
         print(f"KAIROS inputs: {len(I['dates'])} days from {I['src']}" + (f" ({I['why']})" if I.get("why") else ""))

@@ -177,6 +177,12 @@ body.pdfview .gl.ck:after{display:none}
 .kleg span{flex:1;font-size:calc(var(--u)*14);font-weight:500;color:var(--text-2)}
 .kleg b{font-size:calc(var(--u)*21);font-weight:700;letter-spacing:-.02em;color:#303934;font-variant-numeric:tabular-nums}
 .klast{margin-top:calc(var(--u)*6);padding-top:calc(var(--u)*7);border-top:1px solid #ad9a6740;font-size:calc(var(--u)*12.5);color:var(--muted);line-height:1.35;padding-right:calc(var(--u)*10)}
+/* MIDAS gold gauge */
+.mpos{display:flex;align-items:center;gap:calc(var(--u)*20);margin-top:calc(var(--u)*10)}
+.mbig{flex:none;width:calc(var(--u)*150);text-align:center;font-size:calc(var(--u)*46);font-weight:700;letter-spacing:-.02em;line-height:1}
+.mpos .kleg{margin-top:0}
+.mstale{display:inline-block;line-height:1.25;vertical-align:1px;margin-left:calc(var(--u)*12);font-size:calc(var(--u)*11);font-weight:700;letter-spacing:0;text-transform:none;color:#8a4b14;background:#fdf0e2;border:1px solid #e9c9a3;border-radius:99px;padding:calc(var(--u)*2) calc(var(--u)*9)}
+.klg .mtr{margin-left:auto;color:var(--muted)}.klg .mtr b{color:#303934}
 .gg{flex:1;min-height:0;padding:calc(var(--u)*7) calc(var(--u)*16) calc(var(--u)*2);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*4)}
 .gh{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(var(--u)*8)}
 .gh b{font-size:calc(var(--u)*15.5);font-weight:700}.gh small{display:block;font-size:calc(var(--u)*11);color:var(--muted);margin-top:calc(var(--u)*1)}
@@ -926,6 +932,48 @@ function kairosSlide(){const n=KA.now,a=n.held,M=kmove(),tIn=n.dmas>=45,eIn=n.re
    scales:{x:xs,y:{min:0,max:1,grid:{color:'#e4e8e1'},border:{display:false},ticks:{stepSize:.5,callback:v=>pc(v)}}}}})}
 if(KA.error)slide('tx_kairos',label('Technical','Equity','S&amp;P 500 gauge (KAIROS)'),`<h2>No data</h2><div class="err">This slide has no data: ${KA.error}</div>`,'',[String(++pgT),'S&P 500 gauge (KAIROS)','#nav2']);
 else kairosSlide();
+const pgK=pgT;   /* the KAIROS slide number, for its appendix */
+
+/* ---------- MIDAS gold gauge (read only from gold_positioning; live rule: LONG iff z <= 2.0, else cash, 10/0) ---------- */
+const MI=D.midas||{error:'no MIDAS data in this build'};
+function midasSlide(){const n=MI.now,L=n.position==='LONG',zl=MI.z_limit,P=MI.perf,d=MI.dates,T=MI.trades||[],lt=T[T.length-1];
+ const st=MI.stale_days>3?`<span class="mstale">Data to ${fmtD(MI.asof)}: not updated for ${MI.stale_days} days</span>`:'';
+ const p1=x=>x==null?'–':sgn(x*100,1)+'%',usd=x=>'$'+x.toLocaleString('en-US',{maximumFractionDigits:0});
+ const tile=(t,sb,v,s2,sc,svg)=>`<div class="gl gg"><div class="gh"><div><b>${t}</b><small>${sb}</small></div><div class="gv">${s2?`<span style="color:${sc}">${s2}</span>`:''}<strong>${v}</strong></div></div>${svg}</div>`;
+ const mc=n.mars==null?KA2:n.mars<40?KR:n.mars>=60?KG:KA2,dc=n.dev!=null&&n.dev<0?KG:KR;
+ slide('tx_midas',label('Technical','Commodities','Gold gauge (MIDAS)'),`<p class="keye">MIDAS · gold gauge${st}</p><h2>Gold: MIDAS says ${L?'hold (LONG)':'cash'}</h2><p class="sub">${n.narrative||''}</p>
+ <div class="kb">
+  <div class="kl">
+   <div class="gl kdec"><span class="kdraft">DRAFT · for discussion</span>
+    <div class="mpos"><div class="mbig" style="color:${L?KG:KR}">${L?'LONG':'CASH'}</div><div class="kleg"><div><i style="background:#c9a646"></i><span>Gold</span><b>${L?'10%':'0%'}</b></div><div><i style="background:#dfe3da"></i><span>Cash</span><b>${L?'0%':'10%'}</b></div></div></div>
+    <div class="klast">Gold sleeve of 10%: all in gold or all in cash. ${lt?`${lt.to} since ${wd(lt.date)} ${lt.date.slice(0,4)}.`:''}</div></div>
+   ${tile('Signal (z-score)',`the rule: hold gold while z ≤ ${zl.toFixed(1)}`,sgn(n.z,2),L?'LONG':'CASH',L?KG:KR,kbar(n.z,-3,4,L?KG:KR,zl,zl.toFixed(1)))}
+   ${tile('Fair value','context only · vs the model fair value',n.dev==null?'–':sgn(n.dev,1)+'%',n.fv_status||'',dc,kbar(n.dev??0,-30,30,dc,0,'0'))}
+   ${tile('Trend (MARS)','context only · 0 to 100',n.mars==null?'–':String(Math.round(n.mars)),n.mars_grade?'GRADE '+n.mars_grade:'',mc,kbar(n.mars??0,0,100,mc,50,'50'))}
+  </div>
+  <div class="kr">
+   <div class="gl kch" style="flex:1"><div class="klg"><span><i style="background:#303934"></i>Gold spot (${usd(n.spot)})</span><span><i style="background:#97752c"></i>Fair value (21-day average)</span></div><div class="chartbox"><canvas id="mpx"></canvas></div></div>
+   <div class="gl kch" style="flex:none;height:calc(var(--u)*150)"><div class="klg"><span><i style="background:#c9a64680;height:calc(var(--u)*9)"></i>MIDAS in gold · now <b>${L?'LONG':'CASH'}</b></span><span class="mtr">This year: MIDAS <b>${p1(P.this_year.midas.total)}</b> · gold <b>${p1(P.this_year.gold.total)}</b></span></div><div class="chartbox"><canvas id="mw"></canvas></div></div>
+  </div>
+ </div>
+ <p class="src">Source: Bloomberg, Herculis Partners (MIDAS). Data to ${fmtD(MI.asof)}. Rule: hold gold while z ≤ ${zl.toFixed(1)}, else cash; fair value, trend and bubble (LPPLS: ${(n.bubble||'–').toLowerCase()}) are context only. Track record: 100% of the sleeve, ${P.cost_bps} bp per trade, cash at 0%; since ${P.since_year} MIDAS ${p1(P.since.midas.total)}, gold ${p1(P.since.gold.total)} (${P.window_note}). Model signal for discussion, not advice.</p>`,'',[String(++pgT),'Gold gauge (MIDAS)','#nav2']);
+ const tr={};T.forEach(t=>tr[t.date]=t);
+ const xs={grid:{display:false},ticks:{autoSkip:false,maxRotation:0,callback:(v,k)=>qtr(d)(k)}};
+ mk($('#mpx'),{type:'line',data:{labels:d,datasets:[
+   {label:'Gold spot',data:MI.px,borderColor:'#303934',borderWidth:2,pointRadius:0},
+   {label:'Fair value (21-day average)',data:MI.fv,borderColor:'#97752c',borderWidth:2,borderDash:[7,5],pointRadius:0,spanGaps:true}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{display:false},tooltip:{...TT,callbacks:{title:it=>fmtD(d[it[0].dataIndex]),label:x=>` ${x.dataset.label}: ${x.raw==null?'–':usd(x.raw)}`,
+    afterBody:it=>{const k=it[0].dataIndex,t=tr[d[k]];return [`z-score: ${sgn(MI.z[k],2)} · MIDAS ${MI.pos[k]?'LONG':'CASH'}`].concat(t?[`${wd(t.date)}: to ${t.to}`]:[])}}}},
+   scales:{x:xs,y:{grid:{color:'#e4e8e1'},border:{display:false},ticks:{maxTicksLimit:6,callback:v=>usd(v)}}}}});
+ mk($('#mw'),{type:'line',data:{labels:d,datasets:[{label:'MIDAS',data:MI.pos,stepped:true,borderColor:'#97752c',borderWidth:1.6,backgroundColor:'#c9a64680',fill:'origin',
+   pointRadius:d.map(x=>tr[x]?3.5:0),pointHoverRadius:d.map(x=>tr[x]?5.5:0),pointStyle:'triangle',pointRotation:d.map(x=>tr[x]&&tr[x].to==='CASH'?180:0),pointBorderWidth:0,
+   pointBackgroundColor:d.map(x=>tr[x]?(tr[x].to==='LONG'?KG:KR):'#97752c')}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{display:false},tooltip:{...TT,callbacks:{title:it=>fmtD(d[it[0].dataIndex]),label:x=>` MIDAS: ${x.raw?'LONG':'CASH'} · z ${sgn(MI.z[x.dataIndex],2)}`}}},
+   scales:{x:xs,y:{min:0,max:1,grid:{color:'#e4e8e1'},border:{display:false},ticks:{stepSize:1,callback:v=>v?'Long':'Cash'}}}}})}
+if(MI.error)slide('tx_midas',label('Technical','Commodities','Gold gauge (MIDAS)'),`<h2>No data</h2><div class="err">This slide has no data: ${MI.error}</div>`,'',[String(++pgT),'Gold gauge (MIDAS)','#nav2']);
+else midasSlide();
 
 /* ---------- appendix: the hidden layers, printed in the PDF ---------- */
 const EQ=CL.find(c=>c.key==='eq'&&!c.error);
@@ -935,7 +983,7 @@ if(EQ)slide('ap_ccy',label('Appendix','Equity'),`<h2 style="font-size:calc(var(-
  <div class="card" style="flex:1"><h3 style="font-size:calc(var(--u)*14);color:var(--gold-ink);margin-bottom:calc(var(--u)*6)">In CHF</h3><div style="height:calc(100% - var(--u)*26)">${tableHTML(EQ,{ccy:'CHF'})}</div></div></div>
  <p class="src">Source: Bloomberg, Herculis Partners. Prices to ${fmtD(EQ.asof)}.</p>`,'appx',['A','Appendix']);
 if(!KA.error)slide('ap_kairos',label('Appendix','KAIROS'),`<h2 style="font-size:calc(var(--u)*28)">KAIROS: what would make us trade, and the track record</h2>
- <p class="sub">Details of the S&amp;P 500 gauge (slide ${pgT}), signal of ${fmtD(KA.asof)}.</p>
+ <p class="sub">Details of the S&amp;P 500 gauge (slide ${pgK}), signal of ${fmtD(KA.asof)}.</p>
  <div class="body"><div class="card kx" style="flex:none;width:calc(var(--u)*430);overflow:hidden"><h6 style="margin-top:0">What would make us trade</h6>${kTradeHTML()}</div>
  <div class="card kx" style="flex:1;overflow:hidden"><h6 style="margin-top:0">Track record</h6>${kPerfHTML()}</div></div>
  <p class="src">Source: Bloomberg, FRED, CBOE, Herculis Partners (KAIROS). Model signal for discussion, not advice.</p>`,'appx',['A','Appendix: KAIROS']);

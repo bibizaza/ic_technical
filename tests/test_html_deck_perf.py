@@ -770,3 +770,67 @@ def test_kairos_track_record_this_year_is_the_backtest_this_year(tmp_path, monke
     assert (P["since"], P["asof"], P["file"]) == (q["start"], q["end"], "backtest") and P["asof"] == k["asof"]
     assert (P["ytd_model"], P["ytd_spx"], P["dd_model"], P["dd_spx"]) == (q["core_total"], q["bh_total"], q["core_dd"], q["bh_dd"])
     assert K.kairos(d, "2026-12-01", code_dir=None)["perf"]["asof"] == "2026-11-30"   # fallback: the KAIROS file
+
+
+# ---------- MIDAS gold gauge (html_deck/midas_data.py) ----------
+def _midas_root(tmp_path, rows):
+    """A fake gold_positioning root: the history CSV + the real factsheet library (read only)."""
+    from html_deck import midas_data as M
+    lib = M.DEFAULT_ROOT / "scripts" / "_factsheet_lib.py"
+    if not lib.exists():
+        pytest.skip("gold_positioning factsheet library not on this machine")
+    (tmp_path / "outputs").mkdir(parents=True)
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "_factsheet_lib.py").write_text(lib.read_text())
+    pd.DataFrame(rows).to_csv(tmp_path / "outputs" / "midas_daily_history.csv", index=False)
+    return tmp_path
+
+
+def _midas_rows(n=300, z_hi=()):
+    days = pd.bdate_range("2025-06-02", periods=n)
+    rng = np.random.default_rng(3)
+    px = 3000 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
+    z = np.where(np.isin(np.arange(n), z_hi), 2.5, 0.5)
+    long_ = z <= 2.0
+    return [{"date": d.strftime("%Y-%m-%d"), "gold_spot": p, "position": "LONG" if l else "CASH",
+             "allocation_v2_pct": 10.0 if l else 0.0, "z_score": zz, "fv_pca": p * 1.05, "fv_pca_ema21": p * 1.04,
+             "deviation_pct": -4.76, "fv_status": "CHEAP", "mars_score_ema": 40.0, "mars_grade": "C",
+             "trend_quality": "LOW", "bubble_status": "CLEAR", "lppls_ci": 0.0, "narrative": "Stay long."}
+            for d, p, zz, l in zip(days, px, z, long_)]
+
+
+def test_midas_cut_at_deck_date_trades_and_stale(tmp_path):
+    from html_deck.midas_data import midas_gold
+    rows = _midas_rows(z_hi=range(100, 110))
+    m = midas_gold(_midas_root(tmp_path, rows), rows[200]["date"])
+    assert m["asof"] == rows[200]["date"] and m["dates"][-1] == rows[200]["date"]   # nothing after the deck date
+    assert m["stale_days"] == 0 and m["now"]["position"] == "LONG"
+    assert [t["to"] for t in m["trades"]] == ["CASH", "LONG"]
+    assert m["trades"][0]["date"] == rows[100]["date"] and m["trades"][1]["date"] == rows[110]["date"]
+    assert m["dates"][0] == "2025-06-02"                                               # from 1 Jan of last year on
+    late = midas_gold(_midas_root(tmp_path / "b", rows[:150]), rows[200]["date"])
+    assert late["asof"] == rows[149]["date"] and late["stale_days"] > 3
+
+
+def test_midas_track_record_is_plain_compounding(tmp_path):
+    from html_deck.midas_data import midas_gold
+    rows = _midas_rows(z_hi=range(150, 170))
+    m = midas_gold(_midas_root(tmp_path, rows), rows[-1]["date"])
+    h = pd.DataFrame(rows)
+    h = h[pd.to_datetime(h["date"]).dt.year == 2026]
+    all_ = pd.DataFrame(rows)
+    r = all_["gold_spot"].pct_change()
+    pos = all_["allocation_v2_pct"] / 10.0
+    lag = pos.shift(1).fillna(0)
+    net = lag * r - (pos - lag).abs() * 0.001                       # 10 bp per full switch, cash at 0%
+    yr = pd.to_datetime(all_["date"]).dt.year == 2026
+    assert m["perf"]["this_year"]["midas"]["total"] == pytest.approx((1 + net[yr]).prod() - 1, abs=1e-4)
+    assert m["perf"]["this_year"]["gold"]["total"] == pytest.approx((1 + r[yr]).prod() - 1, abs=1e-4)
+    assert "selected on 2019-2026 data" in m["perf"]["window_note"]
+
+
+def test_midas_columns_must_agree(tmp_path):
+    from html_deck.midas_data import midas_gold
+    rows = _midas_rows()
+    rows[5]["allocation_v2_pct"] = 0.0                                # position says LONG
+    assert "disagree" in midas_gold(_midas_root(tmp_path, rows), rows[-1]["date"])["error"]
