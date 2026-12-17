@@ -122,6 +122,43 @@ def test_mtd_and_long_horizons(excel, data):
     assert us10["MTD"] == pytest.approx((df[t].iloc[-1] - b) * 100, abs=1e-3)  # bp
 
 
+def test_move_z_uses_only_past_volatility():
+    rng = np.random.default_rng(0)
+    n = 400
+    dates = pd.bdate_range("2025-01-01", periods=n)
+    r = rng.normal(0, 0.01, n)
+    r[-1] = 0.05                                   # a 5-sigma day at the end
+    px = 100 * np.exp(np.cumsum(r))
+    df = pd.DataFrame({"Date": dates, "A": px})
+    z = P.move_z(df, "A")
+    sd = pd.Series(r[1:]).iloc[-253:-1].std()      # the 252 days before the last one
+    assert z.iloc[-1] == pytest.approx(0.05 / sd, rel=1e-6)
+    assert z.iloc[:P.Z_MIN].isna().all()           # not enough history yet
+    p = P.ytd_paths(df, {"A": "a"})
+    assert len(p["z"]["a"]) == len(p["dates"]) and p["z"]["a"][-1] == pytest.approx(round(0.05 / sd, 2))
+
+
+def test_move_z_bp_and_gaps():
+    dates = pd.bdate_range("2025-01-01", periods=300)
+    y = 4 + np.sin(np.arange(300)) * 0.05
+    y[150] = np.nan                                # a missing day is not a move
+    df = pd.DataFrame({"Date": dates, "Y": y})
+    z = P.move_z(df, "Y", mode="bp")
+    assert dates[150] not in z.index
+    assert P.ytd_paths(df, {"Y": "y"}, mode="bp")["z"]["y"][-1] is not None
+
+
+def test_move_z_skips_repeated_prices():
+    """Weekend / holiday rows repeat the last price: they are not 0 moves."""
+    rng = np.random.default_rng(1)
+    days = pd.bdate_range("2025-01-01", periods=300)
+    px = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, 300))), index=days)
+    full = px.reindex(pd.date_range(days[0], days[-1])).ffill()      # weekends filled
+    z_full = P.move_z(pd.DataFrame({"Date": full.index, "A": full.values}), "A")
+    z_bd = P.move_z(pd.DataFrame({"Date": days, "A": px.values}), "A")
+    assert z_full.dropna().round(10).equals(z_bd.dropna().round(10))
+
+
 def test_default_date_skips_today(tmp_path):
     from datetime import date
     from html_deck.build import default_asof

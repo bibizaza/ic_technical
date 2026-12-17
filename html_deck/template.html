@@ -98,6 +98,13 @@ body.open .drawer{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}b
 .dt table th{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em;border-top:none}
 .dt .note{font-size:12.5px;color:var(--muted);margin-top:6px}
 .mini{position:relative;flex:1;min-height:220px}
+/* big moves (z-score) switch in the name pop-up */
+.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 4px}.mh h5{margin:0}
+.zs{display:inline-flex;background:#f0f1ec;border-radius:10px;padding:3px;gap:2px}
+.zs button{border:none;background:none;border-radius:8px;padding:6px 14px;color:var(--muted);font-size:13px;font-weight:600;line-height:1.2}
+.zs button:hover{color:var(--text)}.zs button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px #0000001a,0 1px 6px -2px #0000001f}
+.zbox{flex:none;display:flex;flex-direction:column}.zbox[hidden]{display:none}.zmini{position:relative;height:120px}
+.zbox .note{margin-top:4px}
 /* ranking rows */
 .rkh{display:grid;grid-template-columns:calc(var(--u)*26) var(--nw,calc(var(--u)*230)) 1fr calc(var(--u)*100);gap:calc(var(--u)*8);padding:0 calc(var(--u)*6) calc(var(--u)*4);font-size:calc(var(--u)*10.5);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600;border-bottom:1px solid var(--line)}
 .rkh span:nth-child(3){text-align:center}.rkh span:nth-child(4){text-align:right}
@@ -481,12 +488,36 @@ function rowHTML(c,i){const r=c.rows[i];
  <p class="lead">${c.key==='rt'?'Yield':'Last level'}: <b>${fl(r.level,c.key)}</b>${r.ccy?` (${r.ccy})`:''}. Prices to ${fmtD(c.asof)}.</p></div>${r.stale?`<p class="lead warn"><b>Price not updated since ${fmtD(r.stale)}.</b> The source price has not changed since then, so the returns here are not real moves.</p>`:''}
  <h5>${c.unit==='bp'?'Change in yield':'Return'}</h5><table><tr><th></th>${[...FIX,...OPT].map(h=>`<th>${LAB(h)}</th>`).join('')}</tr>
  <tr><td>${c.ccy?'Local':''}</td>${[...FIX,...OPT].map(h=>`<td style="color:${col(c,r.r[h])}"><b>${fv(r.r[h],c.unit)}${spm(r,h)}</b></td>`).join('')}</tr>${ccyRows}</table>${r.spliced&&c.foot?`<p class="note">${c.foot}</p>`:''}
- <h5>The year so far</h5><div class="mini"><canvas id="dmini"></canvas></div></div>`}
+ <div class="mh"><h5>The year so far</h5>${zOf(c,r)?`<div class="zs" id="zseg"><button class="on" data-z="0">Price</button><button data-z="1">Big moves</button></div>`:''}</div>
+ <div class="mini"><canvas id="dmini"></canvas></div>
+ <div class="zbox" id="zbox" hidden><div class="zmini"><canvas id="zmini"></canvas></div><p class="note" id="znote"></p></div></div>`}
+/* big moves: z = the day's change ÷ volatility of the past year (perf_data.move_z). |z| ≥ 2 = big move */
+const ZB=2;
+function zOf(c,r){const z=c.paths&&c.paths.z&&c.paths.z[r.name];return z&&z.some(v=>v!=null)?z:null}
+function zDay(c,s,i){if(i<1||s[i]==null||s[i-1]==null)return null;return c.unit==='bp'?s[i]-s[i-1]:((1+s[i]/100)/(1+s[i-1]/100)-1)*100}
+const zLines={id:'zlines',afterDatasetsDraw(ch){const y=ch.scales.y,a=ch.chartArea,x=ch.ctx;x.save();x.setLineDash([4,4]);x.strokeStyle='#8a938c';x.lineWidth=1;
+ [ZB,-ZB].forEach(v=>{const p=y.getPixelForValue(v);if(p>=a.top&&p<=a.bottom){x.beginPath();x.moveTo(a.left,p);x.lineTo(a.right,p);x.stroke()}});x.restore()}};
+let zmini=null;
+function zView(c,r,on){const z=zOf(c,r),P=c.paths,s=P.series[r.name],big=i=>on&&z[i]!=null&&Math.abs(z[i])>=ZB;
+ document.querySelectorAll('#zseg button').forEach(b=>b.classList.toggle('on',(b.dataset.z==='1')===on));
+ const ds=dmini.data.datasets[0];ds.pointRadius=k=>big(k.dataIndex)?4.5:0;ds.pointHoverRadius=k=>big(k.dataIndex)?6:3;
+ ds.pointBackgroundColor=k=>col(c,zDay(c,s,k.dataIndex));ds.pointBorderColor='#fff';ds.pointBorderWidth=1.2;dmini.update();
+ $('#zbox').hidden=!on;if(zmini){zmini.destroy();zmini=null}if(!on)return;
+ const n=z.filter(v=>v!=null&&Math.abs(v)>=ZB).length,m=z.reduce((b,v,i)=>v!=null&&(b<0||Math.abs(v)>Math.abs(z[b]))?i:b,-1);
+ const top=m<0?'':` Biggest: ${fmtD(P.dates[m])}, ${fv(zDay(c,s,m),c.unit)} (${z[m]>0?'+':'−'}${Math.abs(z[m]).toFixed(1)}).`;
+ $('#znote').innerHTML=`<b>${n} big move${n===1?'':'s'} this year</b> (dots).${top} Big move = a day more than ${ZB} times the normal daily move (z-score: the day's ${c.unit==='bp'?'yield change':'return'} ÷ its volatility over the past year).`;
+ const mx=Math.max(4,Math.ceil(Math.max(...z.filter(v=>v!=null).map(Math.abs))));
+ zmini=new Chart($('#zmini'),{type:'bar',plugins:[zLines],data:{labels:P.dates,datasets:[{data:z,barPercentage:1,categoryPercentage:.9,
+   backgroundColor:z.map((v,i)=>v!=null&&Math.abs(v)>=ZB?col(c,zDay(c,s,i)):'#d3d7cf')}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},
+   tooltip:{...TT,callbacks:{title:it=>fmtD(P.dates[it[0].dataIndex]),label:x=>` z ${x.raw>0?'+':'−'}${Math.abs(x.raw).toFixed(1)} · move ${fv(zDay(c,s,x.dataIndex),c.unit)}`}}},
+   scales:{x:{display:false},y:{min:-mx,max:mx,grid:{color:'#eef0eb'},border:{display:false},ticks:{stepSize:2,font:{size:12},callback:v=>v===0?'0':(v>0?'+':'−')+Math.abs(v)}}}}})}
 let dmini=null;
 function openRow(k,i){const c=CL.find(x=>x.key===k),r=c.rows[i];$('#dbody').innerHTML=rowHTML(c,i);document.body.classList.add('open');
  if(dmini)dmini.destroy();const cfg=pathCfg(c,[r.name]),f={size:14};cfg.options.plugins.legend.display=false;cfg.options.maintainAspectRatio=false;
  cfg.options.scales.x.ticks.font=f;cfg.options.scales.y.ticks.font=f;cfg.data.datasets.forEach(d=>{d.borderColor='#252d2a';d.borderWidth=2.2;d.fill={target:{value:0}};d.backgroundColor='#97752c22'});
- dmini=new Chart($('#dmini'),cfg)}
+ dmini=new Chart($('#dmini'),cfg);if(zmini){zmini.destroy();zmini=null}
+ document.querySelectorAll('#zseg button').forEach(b=>b.onclick=()=>zView(c,r,b.dataset.z==='1'))}
 function closeD(){document.body.classList.remove('open')}
 
 /* ---------- technical: in a nutshell ---------- */

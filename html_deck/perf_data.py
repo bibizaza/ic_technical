@@ -134,11 +134,11 @@ def ytd_paths(df: pd.DataFrame, tickers: Dict[str, str], mode: str = "pct") -> d
     first valid price of the year. mode 'pct' = % change, 'bp' = yield change in bp.
     """
     if df.empty:
-        return {"dates": [], "series": {}}
+        return {"dates": [], "series": {}, "z": {}}
     last = df["Date"].max()
     yr = df[df["Date"] >= pd.Timestamp(year=last.year, month=1, day=1)].sort_values("Date")
     dates = [d.strftime("%Y-%m-%d") for d in yr["Date"]]
-    series = {}
+    series, z = {}, {}
     for t, name in tickers.items():
         if t not in yr.columns:
             continue
@@ -151,7 +151,31 @@ def ytd_paths(df: pd.DataFrame, tickers: Dict[str, str], mode: str = "pct") -> d
             continue
         vals = (s - b) * 100.0 if mode == "bp" else (s - b) / b * 100.0
         series[name] = [_num(round(v, 2)) if pd.notna(v) else None for v in vals]
-    return {"dates": dates, "series": series}
+        zs = move_z(df, t, mode)
+        z[name] = [_num(round(zs[d], 2)) if d in zs.index and pd.notna(zs[d]) else None for d in yr["Date"]]
+    return {"dates": dates, "series": series, "z": z}
+
+
+Z_WINDOW, Z_MIN = 252, 126   # one year of the name's own trading days; at least half a year
+
+
+def move_z(df: pd.DataFrame, ticker: str, mode: str = "pct") -> pd.Series:
+    """How big each day's move was: the day's change divided by the volatility of the
+    previous 252 own trading days (the day itself is not in its own volatility).
+    pct: log return; bp: yield change. Index = Date.
+    The price table repeats the last price on weekends and holidays (forward fill). A repeat
+    is not a trading day: it would add a fake 0 move and make the volatility too low, so a
+    day with the same price as the day before is left out (also a rare real 0 move)."""
+    s = pd.to_numeric(df.set_index("Date")[ticker], errors="coerce").dropna().sort_index()
+    s = s[~s.index.duplicated(keep="last")]
+    s = s[s.ne(s.shift(1))]
+    if mode == "bp":
+        ch = s.diff()
+    else:
+        s = s[s > 0]
+        ch = (s / s.shift(1)).apply(math.log)
+    sd = ch.rolling(Z_WINDOW, min_periods=Z_MIN).std().shift(1)
+    return (ch / sd).where(sd > 0)
 
 
 def _table_rows(perf: pd.DataFrame, meta: Dict[str, dict], df: pd.DataFrame, bp: bool = False) -> List[dict]:
