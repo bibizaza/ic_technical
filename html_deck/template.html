@@ -940,7 +940,7 @@ function midasSlide(){const n=MI.now,L=n.position==='LONG',zl=MI.z_limit,P=MI.pe
  const st=MI.stale_days>3?`<span class="mstale">Data to ${fmtD(MI.asof)}: not updated for ${MI.stale_days} days</span>`:'';
  const p1=x=>x==null?'–':sgn(x*100,1)+'%',usd=x=>'$'+x.toLocaleString('en-US',{maximumFractionDigits:0});
  const tile=(t,sb,v,s2,sc,svg)=>`<div class="gl gg"><div class="gh"><div><b>${t}</b><small>${sb}</small></div><div class="gv">${s2?`<span style="color:${sc}">${s2}</span>`:''}<strong>${v}</strong></div></div>${svg}</div>`;
- const mc=n.mars==null?KA2:n.mars<40?KR:n.mars>=60?KG:KA2,dc=n.dev!=null&&n.dev<0?KG:KR;
+ const mc=n.mars==null?KA2:n.mars<40?KR:n.mars>=60?KG:KA2,dc=n.fv_status==='CHEAP'?KG:n.fv_status==='STRETCHED'?KR:KA2;   /* MIDAS fv_status: CHEAP, FAIR, STRETCHED */
  slide('tx_midas',label('Technical','Commodities','Gold gauge (MIDAS)'),`<p class="keye">MIDAS · gold gauge${st}</p><h2>Gold: MIDAS says ${L?'hold (LONG)':'cash'}</h2><p class="sub">${n.narrative||''}</p>
  <div class="kb">
   <div class="kl">
