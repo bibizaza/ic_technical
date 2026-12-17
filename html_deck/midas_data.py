@@ -1,6 +1,8 @@
 """MIDAS gold gauge for the HTML deck. Read only: nothing here runs MIDAS or pulls data.
 
-Source: gold_positioning/outputs/midas_daily_history.csv (the production gold history).
+Source: the production gold history, midas_daily_history.csv. Since Dec 2026 the intern PC runs MIDAS
+each weekday and writes it to Dropbox Tools_In_Construction/midas/outputs/ (gold_positioning
+scripts/midas_pc_daily.py, docs/midas_pc_setup.md). The deck reads that copy; history_csv() says which file.
 Live rule since 2026-11-04 (gold_positioning METHODOLOGY.md, docs/decision_zonly_live_2026_11_04.md):
 LONG iff z <= 2.0, else CASH, binary 10/0 (column allocation_v2_pct; position says LONG/CASH).
 Fair value, trend (MARS) and bubble (LPPLS) are context only: they do not change the position.
@@ -22,6 +24,7 @@ COST_BPS = 10.0          # the factsheet's institutional convention
 CHART_YEARS = 2          # this year and the year before
 SINCE_YEAR = 2019        # factsheet track-record window
 DEFAULT_ROOT = Path("/Users/larazanella/GitHub/Projects/gold_positioning")
+HISTORY_IN_DROPBOX = Path("midas") / "outputs" / "midas_daily_history.csv"   # under Tools_In_Construction
 # Client wording rule of the MIDAS factsheet (hard rule 6): never call 2019-2026 out-of-sample.
 WINDOW_NOTE = "selected on 2019-2026 data; live out-of-sample since the 2026-04-10 freeze"
 
@@ -46,9 +49,20 @@ def _stats(lib, g: pd.DataFrame) -> dict:
     return out
 
 
-def midas_gold(root: Path, asof: str) -> dict:
-    """Slide data, cut at the deck date. A row after the deck date is never used."""
-    csv = root / "outputs" / "midas_daily_history.csv"
+def history_csv(root: Path, tools_dir: Path | None, env: str | None = None) -> Path:
+    """The history file to read: MIDAS_HISTORY if set, else the PC's Dropbox copy, else the repo copy
+    (the Mac's hand run, used until the Dropbox copy exists)."""
+    if env:
+        return Path(env)
+    if tools_dir is not None and (tools_dir / HISTORY_IN_DROPBOX).exists():
+        return tools_dir / HISTORY_IN_DROPBOX
+    return root / "outputs" / "midas_daily_history.csv"
+
+
+def midas_gold(root: Path, asof: str, csv: Path | None = None) -> dict:
+    """Slide data, cut at the deck date. A row after the deck date is never used.
+    root: gold_positioning (the factsheet library). csv: the history; default root/outputs."""
+    csv = Path(csv) if csv is not None else root / "outputs" / "midas_daily_history.csv"
     h = pd.read_csv(csv, parse_dates=["date"]).sort_values("date")
     h = h[h["date"] <= pd.Timestamp(asof)].reset_index(drop=True)
     if h.empty:

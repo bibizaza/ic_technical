@@ -1,5 +1,6 @@
 """HTML deck, performance part: the numbers must equal the pptx helpers."""
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -827,6 +828,22 @@ def test_midas_track_record_is_plain_compounding(tmp_path):
     assert m["perf"]["this_year"]["midas"]["total"] == pytest.approx((1 + net[yr]).prod() - 1, abs=1e-4)
     assert m["perf"]["this_year"]["gold"]["total"] == pytest.approx((1 + r[yr]).prod() - 1, abs=1e-4)
     assert "selected on 2019-2026 data" in m["perf"]["window_note"]
+
+
+def test_midas_history_from_dropbox(tmp_path):
+    """The deck reads the PC's Dropbox copy when it exists; the factsheet library stays in the repo."""
+    from html_deck.midas_data import HISTORY_IN_DROPBOX, history_csv, midas_gold
+    rows = _midas_rows()
+    root = _midas_root(tmp_path / "repo", rows[:150])                  # the Mac's old copy
+    tools = tmp_path / "Tools_In_Construction"
+    assert history_csv(root, tools) == root / "outputs" / "midas_daily_history.csv"   # no Dropbox copy yet
+    (tools / HISTORY_IN_DROPBOX).parent.mkdir(parents=True)
+    pd.DataFrame(rows).to_csv(tools / HISTORY_IN_DROPBOX, index=False)
+    csv = history_csv(root, tools)
+    assert csv == tools / HISTORY_IN_DROPBOX
+    assert history_csv(root, tools, "/x/h.csv") == Path("/x/h.csv")   # MIDAS_HISTORY wins
+    m = midas_gold(root, rows[-1]["date"], csv)
+    assert m["asof"] == rows[-1]["date"] and m["stale_days"] == 0
 
 
 def test_midas_columns_must_agree(tmp_path):

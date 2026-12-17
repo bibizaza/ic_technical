@@ -281,14 +281,16 @@ def kairos_gauge(folder: Path, asof: str) -> dict:
         return {"error": f"{type(e).__name__}: {e}"}
 
 
-def midas_gauge(root: Path, asof: str) -> dict:
-    """The MIDAS gold slide data (read only from gold_positioning/outputs). A failure shows on the slide."""
+def midas_gauge(root: Path, asof: str, csv: Path | None = None) -> dict:
+    """The MIDAS gold slide data (read only: the history csv, default root/outputs, and the factsheet
+    library in root/scripts). A failure shows on the slide."""
     from html_deck.midas_data import midas_gold
 
-    if not (root / "outputs" / "midas_daily_history.csv").exists():
-        return {"error": f"midas_daily_history.csv not found in {root / 'outputs'}"}
+    csv = csv or root / "outputs" / "midas_daily_history.csv"
+    if not csv.exists():
+        return {"error": f"MIDAS history not found: {csv}"}
     try:
-        return midas_gold(root, asof)
+        return midas_gold(root, asof, csv)
     except Exception as e:  # noqa: BLE001 - surface, do not hide
         return {"error": f"{type(e).__name__}: {e}"}
 
@@ -328,8 +330,11 @@ def main(argv=None) -> int:
         data["tech"] = technical(dropbox / "history.json", data["asof"] or asof.isoformat(), xlsx, excel)
         data["kairos"] = kairos_gauge(Path(os.environ.get("KAIROS_DIR", dropbox.parent / "kairos/daily")),
                                       data["asof"] or asof.isoformat())
-        from html_deck.midas_data import DEFAULT_ROOT
-        data["midas"] = midas_gauge(Path(os.environ.get("MIDAS_DIR", DEFAULT_ROOT)), data["asof"] or asof.isoformat())
+        from html_deck.midas_data import DEFAULT_ROOT, history_csv
+        midas_root = Path(os.environ.get("MIDAS_DIR", DEFAULT_ROOT))
+        midas_csv = history_csv(midas_root, dropbox.parent, os.environ.get("MIDAS_HISTORY"))
+        print(f"MIDAS gold history: {midas_csv}")
+        data["midas"] = midas_gauge(midas_root, data["asof"] or asof.isoformat(), midas_csv)
     finally:
         Path(excel).unlink(missing_ok=True)
 
