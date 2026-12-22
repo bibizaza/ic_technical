@@ -38,3 +38,19 @@ were known, for exactly 406 observations, penalty 0.25 and limit 0.2?
 - `engine.py` weights, sector picks, trades and costs, from the written rules
 
 Run: `python3 forecast_original.py` in this folder. It needs the Dropbox market_store and the ChatGPT archive in `~/Documents/Codex/2026-12-16/ar`.
+
+## Later the same day: the 21-day exit (KAIROS-Analysis-Review.zip, 15:52)
+The review zip is intact and its own check script passes. It predates this folder, so it does not answer the 18 changed runs above.
+`exit_21day.py` rebuilds the 21-day exit: 0 of 6,991 target days differ from ChatGPT's (Core and Confirmed). Data to 13 Nov 2026.
+
+| Model | Sharpe since 1999, without -> with the exit | Since 2020 |
+|---|---|---|
+| Live daily KAIROS | 0.690 -> 0.788 | 0.863 -> 1.017 |
+| New sizing, no sectors | 0.766 -> 0.876 | 1.096 -> 1.237 |
+| New sizing + original switch (no 2% check) | 0.938 -> 1.012 | 1.505 -> 1.595 |
+
+`exit_settings.py` changes one setting at a time without sectors: all 15 versions beat "no extra exit", since 1999 and since 2020,
+on both the live and the new sizing. This is not the case for the sector forecast.
+Not proven: on the live model it changed the weight in 21 periods, 11 better and 10 worse. The 95% range of the gain since 2020
+is -0.08 to +0.44 (live) and -0.11 to +0.45 (new sizing), before any correction for the search. ChatGPT's own search-corrected p is 1.0.
+No live rule changed. Adoption needs a new spec section, a pre-registered test and the user's decision.
